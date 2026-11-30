@@ -87,7 +87,7 @@ list in the order you want them:
 ```swift
 .richTextToolbar()                                   // .default — inline formatting plus lists
 .richTextToolbar(.html)                              // every control the HTML format can hold
-.richTextToolbar(.markdown)                          // .html without underline, plus inline code; the Aa panel drops Color
+.richTextToolbar(.markdown)                          // .html without underline, plus inline code and code blocks; the Aa panel drops Color
 .richTextToolbar([.bold, .italic, .heading(.h1)])    // exactly these, in this order
 .richTextToolbar(.html, placement: .top)             // above the editor; .bottom is the default
 ```
@@ -173,7 +173,7 @@ let document = RichTextMarkdown.decode(markdown)   // load
 
 Pair it with `allowedFormatting: .markdown` and the `.markdown` toolbar preset. Together they keep
 underline and text color, which Markdown can't hold, out of the editor, and add inline code
-(`` `code` ``, a monospaced span that takes no other mark or color), so what the user sees is
+(`` `code` ``, a monospaced span that takes no other mark or color) and code blocks, so what the user sees is
 what gets saved. This is an editor that saves to Markdown, not a Markdown source editor: users see
 formatted text, never `**`. Output uses one canonical style (`**bold**`, `*italic*`, `~~strike~~`,
 `-` bullets, `1.` numbering, `#` headings, `>` quotes), so hand-written Markdown is reformatted on
@@ -188,7 +188,7 @@ dialect survives a round trip either. Links and images are post-v1 work.
 
 ## What v1 supports
 
-Bold, italic, underline, strikethrough, inline code, text color, bulleted and numbered lists, and H1–H3.
+Bold, italic, underline, strikethrough, inline code, code blocks (Markdown only), text color, bulleted and numbered lists, and H1–H3.
 
 Deliberately not in v1, all additive later: links, highlight, blockquote, more heading levels, font
 size and family, soft breaks, list indent/outdent authoring, and a macOS port. Known

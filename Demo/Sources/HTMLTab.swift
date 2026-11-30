@@ -19,7 +19,12 @@ struct HTMLTab: View {
     var body: some View {
         let html = RichTextHTML.encode(document)
         let decoded = RichTextHTML.decode(html)
-        let hasCode = document.runs.contains { $0.inlineCode == true }
+        let hasCode = document.runs.contains { run in
+            if case .codeBlock = run.blockStyle {
+                return true
+            }
+            return run.inlineCode == true
+        }
         NavigationStack {
             List {
                 Section {
@@ -35,8 +40,8 @@ struct HTMLTab: View {
                     Text("Round trip")
                 } footer: {
                     if hasCode {
-                        Text("Inline code has no HTML form, so it is dropped on save, as expected. " +
-                            "The first check leaves it out.")
+                        Text("Inline code and code blocks have no HTML form, so they are saved as plain text, " +
+                            "as expected. The first check accounts for that.")
                     }
                 }
                 Section {
@@ -63,12 +68,15 @@ struct HTMLTab: View {
 }
 
 extension HTMLTab {
-    /// `document` as HTML can hold it: without inline code. What
+    /// `document` as HTML can hold it: without inline code, and with code lines as paragraphs. What
     /// `decode(encode(document))` should equal.
     static func htmlForm(of document: AttributedString) -> AttributedString {
         var stripped = document
         for run in document.runs {
             stripped[run.range].inlineCode = nil
+            if case .codeBlock = run.blockStyle {
+                stripped[run.range].blockStyle = .paragraph
+            }
         }
         return stripped
     }

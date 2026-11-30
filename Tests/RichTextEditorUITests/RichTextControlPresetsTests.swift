@@ -33,12 +33,12 @@ struct RichTextControlPresetsTests {
         ])
     }
 
-    @Test func markdownIsHtmlWithoutUnderlineAndWithInlineCodeAfterStrikethrough() {
+    @Test func markdownIsHtmlWithoutUnderlinePlusCodeControls() {
         #expect([RichTextControl].markdown == [
             .bold, .italic, .strikethrough, .inlineCode,
-            .unorderedList, .orderedList, .paragraphStyleAndColor,
+            .unorderedList, .orderedList, .codeBlock, .paragraphStyleAndColor,
         ])
-        #expect([RichTextControl].markdown.filter { $0 != .inlineCode }
+        #expect([RichTextControl].markdown.filter { $0 != .inlineCode && $0 != .codeBlock }
             == [RichTextControl].html.filter { $0 != .underline })
         #expect(![RichTextControl].html.contains(.inlineCode))
     }

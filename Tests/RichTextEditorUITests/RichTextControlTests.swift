@@ -205,4 +205,26 @@ struct RichTextControlTests {
         let labels = Set(controls.map(\.accessibilityLabel))
         #expect(labels.count == controls.count)
     }
+
+    @Test func codeBlockControl() {
+        let control = RichTextControl.codeBlock
+        #expect(control.command == .toggleCodeBlock)
+        #expect(control.formatting == .codeBlocks)
+        #expect(control.systemImage == "curlybraces")
+        #expect(control.accessibilityLabel == "Code Block")
+        #expect(control.isActive(in: FormatState(blockStyle: .codeBlock(language: "swift"))))
+        #expect(control.isActive(in: FormatState(blockStyle: .codeBlock(language: nil))))
+        #expect(!control.isActive(in: FormatState(blockStyle: .paragraph)))
+        #expect(!control.isActive(in: FormatState(blockStyle: nil)))
+    }
+
+    @Test func markControlsAreDisabledInCodeLines() {
+        let state = FormatState(blockStyle: .codeBlock(language: nil))
+        for control: RichTextControl in [.bold, .italic, .underline, .strikethrough, .textColor, .inlineCode] {
+            #expect(control.isDisabled(in: state))
+        }
+        for control: RichTextControl in [.codeBlock, .unorderedList, .orderedList, .paragraphStyleAndColor] {
+            #expect(!control.isDisabled(in: state))
+        }
+    }
 }

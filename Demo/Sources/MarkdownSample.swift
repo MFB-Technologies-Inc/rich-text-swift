@@ -18,7 +18,7 @@ struct MarkdownSample: Identifiable {
     static let all: [MarkdownSample] = [
         MarkdownSample(
             name: "Everything (Markdown)",
-            summary: "Headings, inline styles, lists and a quote",
+            summary: "Headings, inline styles, lists and a quote and code",
             markdown: """
             # SwiftRichText
 
@@ -35,9 +35,38 @@ struct MarkdownSample: Identifiable {
 
             > A quoted paragraph.
 
+            ```swift
+            let greeting = "Hello"
+
+            print(greeting)
+            ```
+
             ### Small heading
 
             The end.
+            """
+        ),
+        MarkdownSample(
+            name: "Code blocks (Markdown)",
+            summary: "Fences, languages, blank lines, indentation and backticks",
+            markdown: """
+            ```swift
+            func greet(_ name: String) {
+                print("Hello, \\(name)")
+            }
+
+            greet("World")
+            ```
+
+            Plain paragraph between code blocks.
+
+            ````
+            A fence holding ``` backticks
+            ````
+
+            ```
+            # not a heading, **not bold**
+            ```
             """
         ),
         MarkdownSample(
