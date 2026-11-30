@@ -117,16 +117,12 @@ struct MarkdownSample: Identifiable {
         ),
         MarkdownSample(
             name: "Future formatting (Markdown)",
-            summary: "Links, code blocks, tasks — #46 to #49",
+            summary: "Links and tasks keep only their text for now",
             markdown: """
             Inline `code`, a [link](https://example.com), and a task list:
 
             - [ ] pending
             - [x] done
-
-            ```swift
-            let greeting = "hello"
-            ```
             """
         ),
     ]
