@@ -64,17 +64,25 @@ extension BlockStyle {
         return false
     }
 
-    /// The role of an empty block from the blocks on either side of it. An
-    /// empty block has no characters to carry a role, so one between two
-    /// items of the same list (same kind and depth) is an empty item of that
-    /// list, and one between two code lines of the same language is a blank
-    /// code line, not a paragraph that splits them. Any other empty block has
-    /// no role of its own. The encoders and `BlockScanner` all use this, so
-    /// what the editor shows and what it saves agree.
-    package static func roleOfEmptyBlock(between previous: BlockStyle?, and next: BlockStyle?) -> BlockStyle? {
+    /// The role of each block in a run of `count` consecutive empty blocks
+    /// lying between `previous` and `next`, the nearest non-empty blocks. An
+    /// empty block has no characters to carry a role, so it takes one from
+    /// its neighbours. A run between two code lines of the same language is
+    /// blank code lines, however long, not paragraphs that split the block.
+    /// A list is stricter: only a single empty block between two items of the
+    /// same list (same kind and depth) is an empty item; a longer run is a
+    /// gap in the list and has no role of its own. The encoders and
+    /// `BlockScanner` all use this, so what the editor shows and what it
+    /// saves agree.
+    package static func roleOfEmptyBlocks(
+        between previous: BlockStyle?,
+        and next: BlockStyle?,
+        count: Int
+    ) -> BlockStyle? {
         guard let previous, previous == next else { return nil }
         switch previous {
-        case .listItem, .codeBlock: return previous
+        case .listItem: return count == 1 ? previous : nil
+        case .codeBlock: return previous
         case .paragraph, .heading, .blockquote: return nil
         }
     }

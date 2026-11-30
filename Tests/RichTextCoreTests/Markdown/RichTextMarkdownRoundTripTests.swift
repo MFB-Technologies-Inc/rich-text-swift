@@ -143,6 +143,7 @@ struct RichTextMarkdownRoundTripTests {
         expectRoundTrip(Sem.block("x", .codeBlock(language: "a`b")))
         expectRoundTrip(Sem.block("   ", none))
         expectRoundTrip(Sem.doc(Sem.block("a", swift), Sem.block("b", .codeBlock(language: "js"))))
+        expectRoundTrip(Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block(""), Sem.block("b", swift)))
         expectRoundTrip(Sem.doc(
             Sem.block("T", .heading(1)),
             Sem.block("x", swift),
@@ -164,6 +165,13 @@ struct RichTextMarkdownRoundTripTests {
         let swift = BlockStyle.codeBlock(language: "swift")
         let doc = Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block("b", swift))
         #expect(RichTextMarkdown.encode(doc) == "```swift\na\n\nb\n```")
+    }
+
+    /// A run of empty blocks there is a run of blank code lines.
+    @Test func runOfEmptyBlocksBetweenSameLanguageCodeJoinsThem() {
+        let swift = BlockStyle.codeBlock(language: "swift")
+        let doc = Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block(""), Sem.block("b", swift))
+        #expect(RichTextMarkdown.encode(doc) == "```swift\na\n\n\nb\n```")
     }
 
     @Test func headingKeepsTrailingHashes() {
@@ -224,10 +232,12 @@ struct RichTextMarkdownRoundTripTests {
                 depth = -1
             }
             if index > 0 {
-                // An empty block between two equal code roles is a blank
-                // code line.
+                // Empty blocks between two equal code roles are blank code
+                // lines.
                 if style.isCodeBlock, style == previousStyle, random.next(0 ... 2) == 0 {
-                    document += AttributedString("\n")
+                    for _ in 0 ..< random.next(1 ... 2) {
+                        document += AttributedString("\n")
+                    }
                 }
                 document += AttributedString("\n")
             }

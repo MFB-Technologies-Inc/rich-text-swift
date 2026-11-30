@@ -27,7 +27,7 @@ enum MarkdownEncoder {
             let block = blocks[index]
             index += 1
             // Markdown can't hold an empty block, so empty blocks are skipped,
-            // except a blank line inside a code block, which the group below
+            // except blank lines inside a code block, which the group below
             // takes in. (`DocumentBlocks` gives only those a code role.)
             guard !block.slice.isEmpty else { continue }
             let content = attr[block.slice]

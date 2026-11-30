@@ -37,10 +37,24 @@ struct BlockStyleTests {
 
     @Test func emptyBlockBetweenCodeLinesOfOneLanguageIsCode() {
         let swift = BlockStyle.codeBlock(language: "swift")
-        #expect(BlockStyle.roleOfEmptyBlock(between: swift, and: swift) == swift)
-        #expect(BlockStyle.roleOfEmptyBlock(between: swift, and: .codeBlock(language: nil)) == nil)
-        #expect(BlockStyle.roleOfEmptyBlock(between: swift, and: .paragraph) == nil)
-        #expect(BlockStyle.roleOfEmptyBlock(between: .paragraph, and: .paragraph) == nil)
+        #expect(BlockStyle.roleOfEmptyBlocks(between: swift, and: swift, count: 1) == swift)
+        #expect(BlockStyle.roleOfEmptyBlocks(between: swift, and: .codeBlock(language: nil), count: 1) == nil)
+        #expect(BlockStyle.roleOfEmptyBlocks(between: swift, and: .paragraph, count: 1) == nil)
+        #expect(BlockStyle.roleOfEmptyBlocks(between: .paragraph, and: .paragraph, count: 1) == nil)
+        #expect(BlockStyle.roleOfEmptyBlocks(between: nil, and: swift, count: 1) == nil)
+    }
+
+    @Test func runOfEmptyBlocksBetweenCodeLinesIsCode() {
+        let swift = BlockStyle.codeBlock(language: "swift")
+        #expect(BlockStyle.roleOfEmptyBlocks(between: swift, and: swift, count: 2) == swift)
+        #expect(BlockStyle.roleOfEmptyBlocks(between: swift, and: swift, count: 3) == swift)
+        #expect(BlockStyle.roleOfEmptyBlocks(between: swift, and: .codeBlock(language: "js"), count: 2) == nil)
+    }
+
+    @Test func onlyASingleEmptyBlockBetweenListItemsIsAnItem() {
+        let item = BlockStyle.listItem(.unordered, depth: 0)
+        #expect(BlockStyle.roleOfEmptyBlocks(between: item, and: item, count: 1) == item)
+        #expect(BlockStyle.roleOfEmptyBlocks(between: item, and: item, count: 2) == nil)
     }
 
     @Test func isCodeBlock() {

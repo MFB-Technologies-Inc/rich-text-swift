@@ -53,10 +53,26 @@ enum BlockScanner {
             cursor = next
         }
         push(end: text.endIndex, endOffset: offset)
-        for index in result.indices.dropFirst().dropLast() where result[index].isEmpty {
-            if let role = BlockStyle.roleOfEmptyBlock(between: result[index - 1].style, and: result[index + 1].style) {
-                result[index].style = role
+        var index = 1
+        while index < result.count - 1 {
+            guard result[index].isEmpty else {
+                index += 1
+                continue
             }
+            var end = index
+            while end < result.count, result[end].isEmpty {
+                end += 1
+            }
+            if end < result.count,
+               let role = BlockStyle.roleOfEmptyBlocks(
+                   between: result[index - 1].style, and: result[end].style, count: end - index
+               )
+            {
+                for empty in index ..< end {
+                    result[empty].style = role
+                }
+            }
+            index = end
         }
         return result
     }
