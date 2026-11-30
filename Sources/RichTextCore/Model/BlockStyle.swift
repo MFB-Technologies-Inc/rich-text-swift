@@ -86,4 +86,36 @@ extension BlockStyle {
         case .paragraph, .heading, .blockquote: return nil
         }
     }
+
+    /// The role of every block, with each empty block's role resolved from
+    /// its neighbours. `styles` holds one entry per block in document order,
+    /// `nil` for an empty block. The result has the same count: a non-empty
+    /// block keeps its own style, and an empty block gets the role
+    /// `roleOfEmptyBlocks(between:and:count:)` gives its run, or `nil` when
+    /// the run has none (including a run at the start or end of the
+    /// document). Both `DocumentBlocks` and `BlockScanner` use this, so the
+    /// run-finding lives in one place.
+    package static func resolvingEmptyBlocks(_ styles: [BlockStyle?]) -> [BlockStyle?] {
+        var result = styles
+        var first = 0
+        while first < styles.count {
+            guard styles[first] == nil else {
+                first += 1
+                continue
+            }
+            var end = first
+            while end < styles.count, styles[end] == nil {
+                end += 1
+            }
+            if first > 0, end < styles.count,
+               let role = roleOfEmptyBlocks(between: styles[first - 1], and: styles[end], count: end - first)
+            {
+                for empty in first ..< end {
+                    result[empty] = role
+                }
+            }
+            first = end
+        }
+        return result
+    }
 }

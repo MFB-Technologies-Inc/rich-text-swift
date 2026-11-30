@@ -57,6 +57,46 @@ struct BlockStyleTests {
         #expect(BlockStyle.roleOfEmptyBlocks(between: item, and: item, count: 2) == nil)
     }
 
+    @Test func resolvingEmptyBlocksFillsRunsFromTheirNeighbours() {
+        let swift = BlockStyle.codeBlock(language: "swift")
+        let item = BlockStyle.listItem(.unordered, depth: 0)
+        #expect(BlockStyle.resolvingEmptyBlocks([swift, nil, nil, swift]) == [swift, swift, swift, swift])
+        #expect(BlockStyle.resolvingEmptyBlocks([item, nil, item]) == [item, item, item])
+        #expect(BlockStyle.resolvingEmptyBlocks([item, nil, nil, item]) == [item, nil, nil, item])
+        #expect(BlockStyle.resolvingEmptyBlocks([nil, nil, swift]) == [nil, nil, swift])
+        #expect(BlockStyle.resolvingEmptyBlocks([swift, nil, nil]) == [swift, nil, nil])
+        #expect(
+            BlockStyle.resolvingEmptyBlocks([swift, nil, .codeBlock(language: "js")])
+                == [swift, nil, .codeBlock(language: "js")]
+        )
+        let mixed: [BlockStyle?] = [.paragraph, .heading(1), item]
+        #expect(BlockStyle.resolvingEmptyBlocks(mixed) == mixed)
+        #expect(BlockStyle.resolvingEmptyBlocks([]).isEmpty)
+    }
+
+    @Test func splitResolvesRunsOfEmptyBlocks() {
+        func document(_ lines: [(String, BlockStyle)]) -> AttributedString {
+            var result = AttributedString()
+            for (index, line) in lines.enumerated() {
+                if index > 0 {
+                    result += AttributedString("\n")
+                }
+                var piece = AttributedString(line.0)
+                if !line.0.isEmpty {
+                    piece.blockStyle = line.1
+                }
+                result += piece
+            }
+            return result
+        }
+        let item = BlockStyle.listItem(.unordered, depth: 0)
+        let code = BlockStyle.codeBlock(language: nil)
+        let list = DocumentBlocks.split(document([("a", item), ("", .paragraph), ("", .paragraph), ("b", item)]))
+        #expect(list.map(\.style) == [item, .paragraph, .paragraph, item])
+        let lines = DocumentBlocks.split(document([("a", code), ("", .paragraph), ("", .paragraph), ("b", code)]))
+        #expect(lines.map(\.style) == [code, code, code, code])
+    }
+
     @Test func isCodeBlock() {
         #expect(BlockStyle.codeBlock(language: nil).isCodeBlock)
         #expect(BlockStyle.codeBlock(language: "js").isCodeBlock)
