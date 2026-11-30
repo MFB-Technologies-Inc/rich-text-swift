@@ -73,6 +73,32 @@ struct RichTextMarkdownRoundTripTests {
             MD.run(" ~", .bold),
             MD.run("+", .bold, .italic)
         ))
+        expectRoundTrip(MD.block(.paragraph, MD.run("a`b", .code), MD.run(" "), MD.run("x", .bold)))
+        // Marks beside code: the span's backticks are punctuation.
+        expectRoundTrip(MD.block(.paragraph, MD.run("a", .italic), MD.run("b", .code), MD.run("c")))
+        expectRoundTrip(MD.block(.paragraph, MD.run("x"), MD.run("a", .code), MD.run("b", .italic), MD.run("y")))
+        expectRoundTrip(MD.block(.paragraph, MD.run("(a)", .bold), MD.run("b", .code), MD.run("(c)", .italic)))
+        expectRoundTrip(MD.block(.paragraph, MD.run("a", .bold), MD.run("b", .code), MD.run("c", .bold)))
+    }
+
+    /// A fence of three or more backticks at the start of a line can't open
+    /// a fenced code block: the rest of the line, its info string, holds
+    /// backticks too.
+    @Test func codeSpansAtLineStart() {
+        for style: BlockStyle in [
+            .paragraph,
+            .listItem(.unordered, depth: 0),
+            .listItem(.ordered, depth: 1),
+            .blockquote,
+            .heading(2),
+        ] {
+            for code in ["a``b", "```", "~~~", "a"] {
+                expectRoundTrip(MD.block(style, MD.run(code, .code)))
+                expectRoundTrip(MD.block(style, MD.run(code, .code), MD.run(" x")))
+            }
+        }
+        expectRoundTrip(MD.block(.paragraph, MD.run("x"), MD.run("\u{2028}"), MD.run("a``b", .code)))
+        expectRoundTrip(MD.block(.blockquote, MD.run("x"), MD.run("\u{2028}"), MD.run("```", .code)))
     }
 
     @Test func tenItemsKeepTheirChildren() {
@@ -99,6 +125,9 @@ struct RichTextMarkdownRoundTripTests {
         expectRoundTrip(Sem.block("x " + text, .heading(2)))
         expectRoundTrip(MD.block(.paragraph, MD.run("x "), MD.run(text, .bold), MD.run(" y")))
         expectRoundTrip(MD.block(.paragraph, MD.run("x"), MD.run(text, .italic), MD.run("y")))
+        expectRoundTrip(MD.block(.paragraph, MD.run(text, .code)))
+        expectRoundTrip(MD.block(.paragraph, MD.run("x"), MD.run(text, .code), MD.run("y")))
+        expectRoundTrip(MD.block(.listItem(.unordered, depth: 0), MD.run(text, .code)))
     }
 
     @Test func headingKeepsTrailingHashes() {
@@ -112,6 +141,7 @@ struct RichTextMarkdownRoundTripTests {
             "1. one\n2. two",
             "> quote\\\n> more",
             "***a**b*",
+            "Use `x` and ``a`b`` here.",
         ] {
             #expect(RichTextMarkdown.encode(RichTextMarkdown.decode(markdown)) == markdown)
         }
@@ -168,26 +198,34 @@ struct RichTextMarkdownRoundTripTests {
         var previousMarks: Set<MD.Mark>?
         for _ in 0 ..< random.next(1 ... 6) {
             var marks = Set<MD.Mark>()
-            if random.next(0 ... 3) == 0 {
-                marks.insert(.bold)
-            }
-            if random.next(0 ... 3) == 0 {
-                marks.insert(.italic)
-            }
-            if random.next(0 ... 4) == 0 {
-                marks.insert(.strikethrough)
+            if random.next(0 ... 5) == 0 {
+                // Code carries no other mark.
+                marks.insert(.code)
+            } else {
+                if random.next(0 ... 3) == 0 {
+                    marks.insert(.bold)
+                }
+                if random.next(0 ... 3) == 0 {
+                    marks.insert(.italic)
+                }
+                if random.next(0 ... 4) == 0 {
+                    marks.insert(.strikethrough)
+                }
             }
             if let previousMarks {
+                let gapMarks = marks.contains(.code) || previousMarks.contains(.code)
+                    ? [] : previousMarks.intersection(marks)
                 // A gap carries only the marks on both sides, so no mark
-                // starts or ends on whitespace. No gap at all puts a mark
-                // boundary mid-word, next to whatever the words end with.
+                // starts or ends on whitespace, and none beside code. No gap
+                // at all puts a mark boundary mid-word, next to whatever the
+                // words end with.
                 switch random.next(0 ... 5) {
                 case 0 where !isHeading:
-                    block += MD.run("\u{2028}", marks: previousMarks.intersection(marks))
+                    block += MD.run("\u{2028}", marks: gapMarks)
                 case 1:
                     break
                 default:
-                    block += MD.run(" ", marks: previousMarks.intersection(marks))
+                    block += MD.run(" ", marks: gapMarks)
                 }
             }
             block += MD.run(words[random.next(0 ... words.count - 1)], marks: marks)

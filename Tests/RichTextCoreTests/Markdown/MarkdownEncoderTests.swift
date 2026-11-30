@@ -113,4 +113,27 @@ struct MarkdownEncoderTests {
         colored.textColor = RichTextColor(red: 255, green: 0, blue: 0)
         #expect(encode(MD.block(.paragraph, colored)) == "a")
     }
+
+    @Test func codeSpans() {
+        #expect(encode(MD.block(.paragraph, MD.run("a "), MD.run("b", .code), MD.run(" c"))) == "a `b` c")
+        #expect(encode(MD.block(.paragraph, MD.run("a`b", .code))) == "``a`b``")
+        #expect(encode(MD.block(.paragraph, MD.run("`a", .code))) == "`` `a ``")
+        #expect(encode(MD.block(.paragraph, MD.run(" a ", .code))) == "`  a  `")
+        #expect(encode(MD.block(.paragraph, MD.run("  ", .code))) == "`  `")
+        #expect(encode(MD.block(.paragraph, MD.run("a\\*", .code))) == "`a\\*`")
+        #expect(encode(MD.block(.paragraph, MD.run("a\u{2028}b", .code))) == "`a`\\\n`b`")
+        #expect(encode(MD.block(.paragraph, MD.run("a``b", .code))) == "```a``b```")
+    }
+
+    @Test func codeNextToMarksStaysFlanking() {
+        #expect(encode(MD.block(.paragraph, MD.run("a", .italic), MD.run("b", .code), MD.run("c"))) == "*a*`b`c")
+        #expect(encode(MD.block(.paragraph, MD.run("x"), MD.run("a", .code), MD.run("b", .italic), MD.run("y")))
+            == "x`a`*b*y")
+    }
+
+    @Test func markOnCodeIsDropped() {
+        var run = MD.run("x", .code)
+        run.bold = true
+        #expect(encode(MD.block(.paragraph, run)) == "`x`")
+    }
 }
