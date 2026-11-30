@@ -45,6 +45,13 @@ public enum RichTextAttributes {
         public static let name = "com.mfbtech.rich-text-swift.textColor"
     }
 
+    /// Inline code: literal text in a monospaced font. Exclusive of every
+    /// other inline key; the editor and decoders never combine them.
+    public enum InlineCodeKey: CodableAttributedStringKey {
+        public typealias Value = Bool
+        public static let name = "com.mfbtech.rich-text-swift.inlineCode"
+    }
+
     /// Attribute scope bundling all core keys. The property names here are the
     /// dynamic-member names used on `AttributedString` / its run views.
     public struct Scope: AttributeScope {
@@ -54,6 +61,7 @@ public enum RichTextAttributes {
         public let underline: UnderlineKey
         public let strikethrough: StrikethroughKey
         public let textColor: TextColorKey
+        public let inlineCode: InlineCodeKey
     }
 }
 
