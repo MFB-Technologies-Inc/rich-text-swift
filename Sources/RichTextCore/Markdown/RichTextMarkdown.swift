@@ -14,7 +14,8 @@ import Foundation
 /// applied by the editing engine, not here.
 public enum RichTextMarkdown {
     /// Encodes `attributedString` to Markdown in one canonical style:
-    /// `**bold**`, `*italic*`, `~~strike~~`, `-` bullets, `1.` numbering, `#`
+    /// `**bold**`, `*italic*`, `~~strike~~`, `` `code` `` spans (backtick
+    /// fences), `-` bullets, `1.` numbering, `#`
     /// headings and `>` quotes. Text is escaped so a literal `*`, `#` or `1.`
     /// never becomes formatting. This is an editor that saves to Markdown, not
     /// a Markdown source editor, so hand-written Markdown is rewritten in this
@@ -33,6 +34,8 @@ public enum RichTextMarkdown {
     /// - **No empty blocks.** Markdown can't hold an empty paragraph or list
     ///   item, so they collapse.
     /// - **No underline or text color**, and no explicit black `textColor`.
+    /// - **Inline code carries no other mark.** Encode drops bold, italic and
+    ///   strikethrough on code, so a document that has them doesn't round trip.
     /// - **Headings are H1–H3 and hold no soft line break.** A Markdown
     ///   heading is one line, so its breaks are written as spaces.
     /// - **No soft line break at a block's edge, and no mark that starts or
@@ -45,7 +48,7 @@ public enum RichTextMarkdown {
     }
 
     /// Decodes Markdown into the semantic model. Import is tolerant: content
-    /// the model can't hold yet (code, tables, images, links, rules, raw
+    /// the model can't hold yet (code blocks, tables, images, links, rules, raw
     /// HTML) keeps its text and drops its formatting, matching the HTML
     /// policy. Headings deeper than H3 become H3, and a list inside a quote
     /// becomes a plain list. See `encode(_:)` for when `decode(encode(x)) == x`

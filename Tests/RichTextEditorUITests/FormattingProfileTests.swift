@@ -21,6 +21,7 @@ struct FormattingProfileTests {
             (.strikethrough, .strikethrough), (.textColor, .textColor),
             (.unorderedList, .bulletedLists), (.orderedList, .numberedLists),
             (.heading(.h1), .headings), (.heading(.h3), .headings),
+            (.inlineCode, .inlineCode),
         ]
         for (control, formatting) in cases {
             #expect(control.formatting == formatting)

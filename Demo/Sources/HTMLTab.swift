@@ -9,23 +9,35 @@ import SwiftUI
 
 /// The live `RichTextHTML.encode` output of the editor's document, plus the two
 /// round-trip checks worth watching while editing.
+///
+/// HTML has no form for inline code, so losing it on save is expected: the
+/// first check compares against the document without it, and the footer says
+/// so. A red mark means a real codec bug.
 struct HTMLTab: View {
     let document: AttributedString
 
     var body: some View {
         let html = RichTextHTML.encode(document)
         let decoded = RichTextHTML.decode(html)
+        let hasCode = document.runs.contains { $0.inlineCode == true }
         NavigationStack {
             List {
-                Section("Round trip") {
+                Section {
                     CheckRow(
                         title: "decode(encode(doc)) == doc",
-                        passes: decoded == document
+                        passes: decoded == Self.htmlForm(of: document)
                     )
                     CheckRow(
                         title: "encode(decode(html)) == html",
                         passes: RichTextHTML.encode(decoded) == html
                     )
+                } header: {
+                    Text("Round trip")
+                } footer: {
+                    if hasCode {
+                        Text("Inline code has no HTML form, so it is dropped on save, as expected. " +
+                            "The first check leaves it out.")
+                    }
                 }
                 Section {
                     Text(html.isEmpty ? "(empty)" : html)
@@ -47,6 +59,18 @@ struct HTMLTab: View {
                 }
             }
         }
+    }
+}
+
+extension HTMLTab {
+    /// `document` as HTML can hold it: without inline code. What
+    /// `decode(encode(document))` should equal.
+    static func htmlForm(of document: AttributedString) -> AttributedString {
+        var stripped = document
+        for run in document.runs {
+            stripped[run.range].inlineCode = nil
+        }
+        return stripped
     }
 }
 

@@ -133,3 +133,13 @@ struct HTMLEncoderTests {
         #expect(RichTextHTML.encode(a) == "<p><b>hi</b></p>")
     }
 }
+
+struct HTMLEncoderInlineCodeTests {
+    /// HTML has no form for inline code, so the text stays and the formatting goes.
+    @Test func keepsCodeTextAndDropsItsFormatting() {
+        let plain = MD.block(.paragraph, MD.run("a"), MD.run("b", .code), MD.run("c"))
+        #expect(RichTextHTML.encode(plain) == "<p>abc</p>")
+        let bold = MD.block(.paragraph, MD.run("a", .bold), MD.run("b", .code), MD.run("c", .bold))
+        #expect(RichTextHTML.encode(bold) == "<p><b>a</b>b<b>c</b></p>")
+    }
+}

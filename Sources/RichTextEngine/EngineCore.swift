@@ -80,12 +80,13 @@ enum EngineCore {
     /// the command layer: LF block separators, no explicit black `textColor`,
     /// nothing the editor's `allowed` formatting excludes, no inline mark or
     /// color on inline code, and a block role on every character. Text with
-    /// no role gets `missingBlockStyle`: a paragraph, which is what the encoder writes for
-    /// it, unless the caller knows better. Every path into
-    /// `UIKitEditorEngine.semanticText` that did not come from `EngineCore` itself (the public `text` setter, the
-    /// initializer's pre-populated text view, and `synchronizeFromTextView()`
-    /// after UIKit edits storage directly) goes through here, so a new ingest
-    /// path has one function to call rather than a rule to remember.
+    /// no role gets `missingBlockStyle`: a paragraph, which is what the encoder
+    /// writes for it, unless the caller knows better. Every path into
+    /// `UIKitEditorEngine.semanticText` that did not come from `EngineCore`
+    /// itself (the public `text` setter, the initializer's pre-populated text
+    /// view, and `synchronizeFromTextView()` after UIKit edits storage
+    /// directly) goes through here, so a new ingest path has one function to
+    /// call rather than a rule to remember.
     ///
     /// Returns `nil` when `text` already complies, so the per-keystroke
     /// `synchronizeFromTextView()` path can tell without comparing documents.
