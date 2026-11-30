@@ -45,6 +45,8 @@ public struct Theme: Sendable, Equatable {
     public var blockquoteIndent: Double
     /// Fill behind inline code. `nil` uses the platform's subtle fill.
     public var inlineCodeBackground: RichTextColor?
+    /// Code-line appearance. The adapter draws it monospaced on the code fill.
+    public var codeBlock: BlockAttributes
 
     // `blockquote` and `blockquoteIndent` default to the same values used by
     // `.default` below: `RichTextCore` is a shipped library product (see
@@ -62,7 +64,8 @@ public struct Theme: Sendable, Equatable {
         ),
         listIndent: Double,
         blockquoteIndent: Double = 24,
-        inlineCodeBackground: RichTextColor? = nil
+        inlineCodeBackground: RichTextColor? = nil,
+        codeBlock: BlockAttributes = BlockAttributes(fontSize: 15)
     ) {
         self.paragraph = paragraph
         self.heading1 = heading1
@@ -73,6 +76,7 @@ public struct Theme: Sendable, Equatable {
         self.listIndent = listIndent
         self.blockquoteIndent = blockquoteIndent
         self.inlineCodeBackground = inlineCodeBackground
+        self.codeBlock = codeBlock
     }
 
     /// Visual attributes for a block role. Heading levels outside 1...3 clamp
@@ -91,6 +95,8 @@ public struct Theme: Sendable, Equatable {
             listItem
         case .blockquote:
             blockquote
+        case .codeBlock:
+            codeBlock
         }
     }
 
@@ -108,6 +114,7 @@ public struct Theme: Sendable, Equatable {
         // "unthemed" to `StyleResolver`.
         blockquote: BlockAttributes(fontSize: 17, foregroundColor: RichTextColor(red: 110, green: 110, blue: 110)),
         listIndent: 24,
-        blockquoteIndent: 24
+        blockquoteIndent: 24,
+        codeBlock: BlockAttributes(fontSize: 15)
     )
 }

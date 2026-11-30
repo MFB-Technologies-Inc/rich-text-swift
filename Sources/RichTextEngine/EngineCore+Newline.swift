@@ -105,7 +105,7 @@ extension EngineCore {
             //     quote that continued itself on Return would be a trap for
             //     anyone who opened an imported document.
             splitsMidBlock ? roleSource : .paragraph
-        case .paragraph:
+        case .paragraph, .codeBlock:
             .paragraph
         }
 

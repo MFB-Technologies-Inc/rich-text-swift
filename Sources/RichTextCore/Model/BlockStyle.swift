@@ -38,6 +38,12 @@ public enum BlockStyle: Codable, Hashable, Sendable {
     /// control for it — the v1 control set does not include one. This is
     /// import/export/render fidelity, not an authoring feature.
     case blockquote
+    /// One line of a fenced code block. Adjacent lines with the same
+    /// `language` form one block, the way list items form a list. A code line
+    /// is literal: it carries no inline marks, inline code or soft line
+    /// break. `language` is the fence's info string (`swift` in ```` ```swift ````),
+    /// or `nil` for none.
+    case codeBlock(language: String?)
 }
 
 extension BlockStyle {
@@ -50,14 +56,26 @@ extension BlockStyle {
         min(max(level, 1), maxHeadingLevel)
     }
 
+    /// Whether this is a code line, of any language.
+    package var isCodeBlock: Bool {
+        if case .codeBlock = self {
+            return true
+        }
+        return false
+    }
+
     /// The role of an empty block from the blocks on either side of it. An
-    /// empty block has no characters to carry a role, so
-    /// one between two items of the same list (same kind and depth) is an empty
-    /// item of that list, not a paragraph that splits it. Any other empty block
-    /// has no role of its own. The encoder and `BlockScanner` both use this, so
+    /// empty block has no characters to carry a role, so one between two
+    /// items of the same list (same kind and depth) is an empty item of that
+    /// list, and one between two code lines of the same language is a blank
+    /// code line, not a paragraph that splits them. Any other empty block has
+    /// no role of its own. The encoders and `BlockScanner` all use this, so
     /// what the editor shows and what it saves agree.
     package static func roleOfEmptyBlock(between previous: BlockStyle?, and next: BlockStyle?) -> BlockStyle? {
-        guard case .listItem = previous, previous == next else { return nil }
-        return previous
+        guard let previous, previous == next else { return nil }
+        switch previous {
+        case .listItem, .codeBlock: return previous
+        case .paragraph, .heading, .blockquote: return nil
+        }
     }
 }

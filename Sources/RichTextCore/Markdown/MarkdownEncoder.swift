@@ -27,7 +27,7 @@ enum MarkdownEncoder {
             var isListItem = false
             let text: String
             switch block.style {
-            case .paragraph:
+            case .paragraph, .codeBlock:
                 text = MarkdownInlineEncoder.encode(content, heading: false, continuation: "")
             case let .heading(level):
                 let hashes = String(repeating: "#", count: BlockStyle.clampedHeadingLevel(level))

@@ -40,12 +40,14 @@ public struct RichTextFormatting: OptionSet, Hashable, Sendable {
     public static let blockquotes = RichTextFormatting(rawValue: 1 << 8)
     /// Literal text in a monospaced font.
     public static let inlineCode = RichTextFormatting(rawValue: 1 << 9)
+    /// Fenced code blocks: lines of literal text in a monospaced font.
+    public static let codeBlocks = RichTextFormatting(rawValue: 1 << 10)
 
     /// Everything the editor supports. The default, so an editor that names
     /// no profile behaves as it always has.
     public static let all: RichTextFormatting = [
         .bold, .italic, .underline, .strikethrough, .textColor,
-        .headings, .bulletedLists, .numberedLists, .blockquotes, .inlineCode,
+        .headings, .bulletedLists, .numberedLists, .blockquotes, .inlineCode, .codeBlocks,
     ]
 
     /// Everything `RichTextHTML` can save. Listed member by member rather
@@ -59,7 +61,7 @@ public struct RichTextFormatting: OptionSet, Hashable, Sendable {
     /// Everything `RichTextMarkdown` can save. Underline and text color have
     /// no Markdown form. Listed member by member, like `html`.
     public static let markdown: RichTextFormatting = [
-        .bold, .italic, .strikethrough, .inlineCode,
+        .bold, .italic, .strikethrough, .inlineCode, .codeBlocks,
         .headings, .bulletedLists, .numberedLists, .blockquotes,
     ]
 
@@ -72,6 +74,7 @@ public struct RichTextFormatting: OptionSet, Hashable, Sendable {
         case .listItem(.unordered, _): contains(.bulletedLists)
         case .listItem(.ordered, _): contains(.numberedLists)
         case .blockquote: contains(.blockquotes)
+        case .codeBlock: contains(.codeBlocks)
         }
     }
 }

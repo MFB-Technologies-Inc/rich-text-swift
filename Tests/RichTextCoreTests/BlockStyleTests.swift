@@ -34,4 +34,19 @@ struct BlockStyleTests {
         #expect(ListKind.unordered.rawValue == "unordered")
         #expect(ListKind.ordered.rawValue == "ordered")
     }
+
+    @Test func emptyBlockBetweenCodeLinesOfOneLanguageIsCode() {
+        let swift = BlockStyle.codeBlock(language: "swift")
+        #expect(BlockStyle.roleOfEmptyBlock(between: swift, and: swift) == swift)
+        #expect(BlockStyle.roleOfEmptyBlock(between: swift, and: .codeBlock(language: nil)) == nil)
+        #expect(BlockStyle.roleOfEmptyBlock(between: swift, and: .paragraph) == nil)
+        #expect(BlockStyle.roleOfEmptyBlock(between: .paragraph, and: .paragraph) == nil)
+    }
+
+    @Test func isCodeBlock() {
+        #expect(BlockStyle.codeBlock(language: nil).isCodeBlock)
+        #expect(BlockStyle.codeBlock(language: "js").isCodeBlock)
+        #expect(!BlockStyle.paragraph.isCodeBlock)
+        #expect(!BlockStyle.listItem(.ordered, depth: 0).isCodeBlock)
+    }
 }

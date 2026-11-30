@@ -76,7 +76,7 @@ enum StyleResolver {
         case .blockquote:
             indentLevel = 1
             headIndent = theme.blockquoteIndent
-        case .paragraph, .heading:
+        case .paragraph, .heading, .codeBlock:
             break
         }
         return RenderedStyle(
