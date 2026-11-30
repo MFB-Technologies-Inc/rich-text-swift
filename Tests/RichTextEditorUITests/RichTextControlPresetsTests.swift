@@ -33,8 +33,14 @@ struct RichTextControlPresetsTests {
         ])
     }
 
-    @Test func markdownIsHtmlWithoutUnderlineInTheSameOrder() {
-        #expect([RichTextControl].markdown == [RichTextControl].html.filter { $0 != .underline })
+    @Test func markdownIsHtmlWithoutUnderlineAndWithInlineCodeAfterStrikethrough() {
+        #expect([RichTextControl].markdown == [
+            .bold, .italic, .strikethrough, .inlineCode,
+            .unorderedList, .orderedList, .paragraphStyleAndColor,
+        ])
+        #expect([RichTextControl].markdown.filter { $0 != .inlineCode }
+            == [RichTextControl].html.filter { $0 != .underline })
+        #expect(![RichTextControl].html.contains(.inlineCode))
     }
 
     @Test func noPresetContainsDuplicates() {

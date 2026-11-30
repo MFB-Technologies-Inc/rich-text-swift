@@ -28,7 +28,9 @@ struct FormattingProfileTests {
     }
 
     @Test func theToolbarShowsOnlyAllowedControlsInTheirOrder() {
-        #expect(RichTextControl.visible([RichTextControl].html, allowing: .markdown) == [RichTextControl].markdown)
+        #expect(RichTextControl.visible([RichTextControl].markdown, allowing: .markdown) == [RichTextControl].markdown)
+        #expect(RichTextControl.visible([RichTextControl].markdown, allowing: .html)
+            == [RichTextControl].markdown.filter { $0 != .inlineCode })
         #expect(RichTextControl.visible([RichTextControl].html, allowing: .all) == [RichTextControl].html)
     }
 

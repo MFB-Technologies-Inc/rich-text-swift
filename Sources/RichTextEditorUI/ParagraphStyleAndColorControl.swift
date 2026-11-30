@@ -135,6 +135,8 @@
                         model: model,
                         isActive: RichTextControl.textColor.isActive(in: model.formatState)
                     )
+                    // Disabled in code, as in the bar.
+                    .disabled(RichTextControl.textColor.isDisabled(in: model.formatState))
                 }
                 .padding(.horizontal, 16)
             }

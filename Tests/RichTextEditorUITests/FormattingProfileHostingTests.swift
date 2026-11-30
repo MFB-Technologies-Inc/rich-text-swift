@@ -48,7 +48,9 @@ import Testing
         @Test func theToolbarHidesDisallowedControls() async {
             let (_, model) = await hosted(RichTextHTML.decode("<p>hello</p>"))
             let toolbar = RichTextToolbar(controls: .html, model: model)
-            #expect(toolbar.visibleControls == [RichTextControl].markdown)
+            #expect(toolbar.visibleControls == [
+                .bold, .italic, .strikethrough, .unorderedList, .orderedList, .paragraphStyleAndColor,
+            ])
         }
 
         /// Stripping isn't written back, so the binding still holds what a

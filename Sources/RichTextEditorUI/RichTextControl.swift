@@ -28,6 +28,9 @@ public enum RichTextControl: Hashable, Sendable {
     case italic
     case underline
     case strikethrough
+    /// Monospaced inline code. Exclusive of the other marks and color, which
+    /// the toolbar disables while the selection is code.
+    case inlineCode
     case textColor
     case unorderedList
     case orderedList
@@ -57,6 +60,7 @@ extension RichTextControl {
         case .italic: .toggleItalic
         case .underline: .toggleUnderline
         case .strikethrough: .toggleStrikethrough
+        case .inlineCode: .toggleInlineCode
         case .textColor: nil
         case .unorderedList: .toggleList(.unordered)
         case .orderedList: .toggleList(.ordered)
@@ -73,6 +77,7 @@ extension RichTextControl {
         case .italic: .italic
         case .underline: .underline
         case .strikethrough: .strikethrough
+        case .inlineCode: .inlineCode
         case .textColor: .textColor
         case .unorderedList: .bulletedLists
         case .orderedList: .numberedLists
@@ -102,6 +107,7 @@ extension RichTextControl {
         case .italic: return state.italic == .on
         case .underline: return state.underline == .on
         case .strikethrough: return state.strikethrough == .on
+        case .inlineCode: return state.inlineCode == .on
         case .textColor: return state.textColor != nil && !state.isTextColorMixed
         // Lit when anything the panel sets is in effect, so the user can tell
         // from the bar that the selection carries a heading or a color.
@@ -110,6 +116,15 @@ extension RichTextControl {
         case .unorderedList, .orderedList, .heading:
             guard let block = state.blockStyle else { return false }
             return matchesBlock(block)
+        }
+    }
+
+    /// Whether the control can't be used for the given selection: code takes
+    /// no other mark and no color, so those controls turn off inside it.
+    func isDisabled(in state: FormatState) -> Bool {
+        switch self {
+        case .bold, .italic, .underline, .strikethrough, .textColor: state.inlineCode == .on
+        case .inlineCode, .unorderedList, .orderedList, .heading, .paragraphStyleAndColor: false
         }
     }
 
@@ -139,6 +154,7 @@ extension RichTextControl {
         case .italic: "italic"
         case .underline: "underline"
         case .strikethrough: "strikethrough"
+        case .inlineCode: "chevron.left.forwardslash.chevron.right"
         // `RichTextToolbar.button(for:)` branches to `TextColorControl` before
         // this property is ever consulted, so `.textColor` has no rendered
         // symbol or text — the system picker's own swatch is the control's
@@ -159,7 +175,7 @@ extension RichTextControl {
     var textLabel: String? {
         switch self {
         case let .heading(level): "H\(level.rawValue)"
-        case .bold, .italic, .underline, .strikethrough,
+        case .bold, .italic, .underline, .strikethrough, .inlineCode,
              .textColor, .unorderedList, .orderedList, .paragraphStyleAndColor: nil
         }
     }
@@ -172,6 +188,7 @@ extension RichTextControl {
         case .italic: "Italic"
         case .underline: "Underline"
         case .strikethrough: "Strikethrough"
+        case .inlineCode: "Code"
         case .textColor: "Text color"
         case .unorderedList: "Bulleted list"
         case .orderedList: "Numbered list"

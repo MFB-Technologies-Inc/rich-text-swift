@@ -22,7 +22,7 @@ struct MarkdownSample: Identifiable {
             markdown: """
             # SwiftRichText
 
-            Body text with **bold**, *italic*, and ~~strikethrough~~.
+            Body text with **bold**, *italic*, ~~strikethrough~~, and `code`.
 
             ## Lists
 

@@ -79,7 +79,7 @@
             )
             .labelsHidden()
             .frame(width: 44, height: 44)
-            .disabled(!model.isEditable)
+            .disabled(!model.isEditable || RichTextControl.textColor.isDisabled(in: model.formatState))
             // Deliberately does not apply `.toolbarControlChrome(active:)` the
             // way every other control does: the well already shows the current
             // color, which is its own visual "active" state, so a second one
