@@ -10,9 +10,10 @@ import SwiftUI
 /// The live `RichTextHTML.encode` output of the editor's document, plus the two
 /// round-trip checks worth watching while editing.
 ///
-/// HTML has no form for inline code, so losing it on save is expected: the
-/// first check compares against the document without it, and the footer says
-/// so. A red mark means a real codec bug.
+/// HTML has no form for inline code or code blocks, so losing them on save is
+/// expected: code blocks are saved as plain paragraphs. The first check compares
+/// against the document without them, and the footer says so. A red mark means
+/// a real codec bug.
 struct HTMLTab: View {
     let document: AttributedString
 

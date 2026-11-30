@@ -18,7 +18,7 @@ struct MarkdownSample: Identifiable {
     static let all: [MarkdownSample] = [
         MarkdownSample(
             name: "Everything (Markdown)",
-            summary: "Headings, inline styles, lists and a quote and code",
+            summary: "Headings, inline styles, lists, a quote and code",
             markdown: """
             # SwiftRichText
 

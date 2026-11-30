@@ -201,6 +201,7 @@ struct RichTextControlTests {
         let controls: [RichTextControl] = [
             .bold, .italic, .underline, .strikethrough, .textColor,
             .unorderedList, .orderedList, .heading(.h1), .heading(.h2), .heading(.h3), .paragraphStyleAndColor,
+            .codeBlock,
         ]
         let labels = Set(controls.map(\.accessibilityLabel))
         #expect(labels.count == controls.count)
