@@ -118,6 +118,20 @@ struct MarkdownDecoderTests {
         #expect(decode("> ```js\n> x\n> ```") == Sem.block("x", .codeBlock(language: "js")))
     }
 
+    @Test func twoFencesInARowKeepTheirLanguages() {
+        #expect(decode("```swift\na\n```\n```js\nb\n```") == Sem.doc(
+            Sem.block("a", swift),
+            Sem.block("b", .codeBlock(language: "js"))
+        ))
+    }
+
+    @Test func infoStringWithExtraWordsIsTheLanguage() {
+        let markdown = "```swift title\nx\n```"
+        let expected = Sem.block("x", .codeBlock(language: "swift title"))
+        #expect(decode(markdown) == expected)
+        #expect(decode(RichTextMarkdown.encode(expected)) == expected)
+    }
+
     @Test func emptyFenceDecodesToNothing() {
         #expect(decode("a\n\n```\n```\n\nb") == Sem.doc(Sem.block("a"), Sem.block("b")))
     }
