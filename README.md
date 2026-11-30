@@ -87,7 +87,7 @@ list in the order you want them:
 ```swift
 .richTextToolbar()                                   // .default — inline formatting plus lists
 .richTextToolbar(.html)                              // every control the HTML format can hold
-.richTextToolbar(.markdown)                          // .html without underline; the Aa panel drops Color
+.richTextToolbar(.markdown)                          // .html without underline, plus inline code; the Aa panel drops Color
 .richTextToolbar([.bold, .italic, .heading(.h1)])    // exactly these, in this order
 .richTextToolbar(.html, placement: .top)             // above the editor; .bottom is the default
 ```
@@ -172,12 +172,13 @@ let document = RichTextMarkdown.decode(markdown)   // load
 ```
 
 Pair it with `allowedFormatting: .markdown` and the `.markdown` toolbar preset. Together they keep
-underline and text color, which Markdown can't hold, out of the editor, so what the user sees is
+underline and text color, which Markdown can't hold, out of the editor, and add inline code
+(`` `code` ``, a monospaced span that takes no other mark or color), so what the user sees is
 what gets saved. This is an editor that saves to Markdown, not a Markdown source editor: users see
 formatted text, never `**`. Output uses one canonical style (`**bold**`, `*italic*`, `~~strike~~`,
 `-` bullets, `1.` numbering, `#` headings, `>` quotes), so hand-written Markdown is reformatted on
-save. Markdown can't hold an empty paragraph, so blank lines collapse. Import is tolerant: code,
-tables, images and links keep their text. Canonical documents satisfy `decode(encode(x)) == x`; the
+save. Markdown can't hold an empty paragraph, so blank lines collapse. Import is tolerant: code
+blocks, tables, images and links keep their text. Canonical documents satisfy `decode(encode(x)) == x`; the
 conditions are documented on `RichTextMarkdown.encode`.
 
 Tags outside the dialect are text-preserving but attribute-dropping: a `<a href="...">link</a>`
@@ -187,7 +188,7 @@ dialect survives a round trip either. Links and images are post-v1 work.
 
 ## What v1 supports
 
-Bold, italic, underline, strikethrough, text color, bulleted and numbered lists, and H1–H3.
+Bold, italic, underline, strikethrough, inline code, text color, bulleted and numbered lists, and H1–H3.
 
 Deliberately not in v1, all additive later: links, highlight, blockquote, more heading levels, font
 size and family, soft breaks, list indent/outdent authoring, and a macOS port. Known

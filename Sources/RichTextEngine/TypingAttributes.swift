@@ -20,6 +20,9 @@ public struct TypingAttributes: Hashable, Sendable {
     public var strikethrough: Bool
     public var textColor: RichTextColor?
     public var blockStyle: BlockStyle?
+    /// When true, the other flags and `textColor` are false/nil: inline code
+    /// is exclusive of every other inline attribute.
+    public var inlineCode: Bool
 
     public init(
         bold: Bool = false,
@@ -27,7 +30,8 @@ public struct TypingAttributes: Hashable, Sendable {
         underline: Bool = false,
         strikethrough: Bool = false,
         textColor: RichTextColor? = nil,
-        blockStyle: BlockStyle? = nil
+        blockStyle: BlockStyle? = nil,
+        inlineCode: Bool = false
     ) {
         self.bold = bold
         self.italic = italic
@@ -35,6 +39,7 @@ public struct TypingAttributes: Hashable, Sendable {
         self.strikethrough = strikethrough
         self.textColor = textColor
         self.blockStyle = blockStyle
+        self.inlineCode = inlineCode
     }
 
     public subscript(flag: InlineFlag) -> Bool {
@@ -44,6 +49,7 @@ public struct TypingAttributes: Hashable, Sendable {
             case .italic: italic
             case .underline: underline
             case .strikethrough: strikethrough
+            case .inlineCode: inlineCode
             }
         }
         set {
@@ -52,6 +58,7 @@ public struct TypingAttributes: Hashable, Sendable {
             case .italic: italic = newValue
             case .underline: underline = newValue
             case .strikethrough: strikethrough = newValue
+            case .inlineCode: inlineCode = newValue
             }
         }
     }

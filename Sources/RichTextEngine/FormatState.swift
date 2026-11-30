@@ -22,6 +22,9 @@ public enum InlineFlag: Hashable, Sendable, CaseIterable {
     case italic
     case underline
     case strikethrough
+    /// Exclusive of every other inline attribute: a code run never carries
+    /// bold, italic, underline, strikethrough or a text color.
+    case inlineCode
 }
 
 /// The formatting of the current selection — the "state" half of the internal
@@ -38,6 +41,10 @@ public struct FormatState: Hashable, Sendable {
     public var isTextColorMixed: Bool
     /// The uniform block role across the selection; `nil` when blocks differ.
     public var blockStyle: BlockStyle?
+    /// Whether the selection is inline code. Unlike the other flags, which
+    /// count only the non-code characters (code can't carry them), this one
+    /// counts every character.
+    public var inlineCode: TriState
 
     public init(
         bold: TriState = .off,
@@ -46,7 +53,8 @@ public struct FormatState: Hashable, Sendable {
         strikethrough: TriState = .off,
         textColor: RichTextColor? = nil,
         isTextColorMixed: Bool = false,
-        blockStyle: BlockStyle? = .paragraph
+        blockStyle: BlockStyle? = .paragraph,
+        inlineCode: TriState = .off
     ) {
         self.bold = bold
         self.italic = italic
@@ -55,6 +63,7 @@ public struct FormatState: Hashable, Sendable {
         self.textColor = textColor
         self.isTextColorMixed = isTextColorMixed
         self.blockStyle = blockStyle
+        self.inlineCode = inlineCode
     }
 
     public subscript(flag: InlineFlag) -> TriState {
@@ -63,6 +72,7 @@ public struct FormatState: Hashable, Sendable {
         case .italic: italic
         case .underline: underline
         case .strikethrough: strikethrough
+        case .inlineCode: inlineCode
         }
     }
 }

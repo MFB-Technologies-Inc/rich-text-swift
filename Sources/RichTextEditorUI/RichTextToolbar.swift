@@ -70,6 +70,12 @@
             control.isActive(in: model.formatState)
         }
 
+        /// Whether the control is off: a read-only editor, or a selection that
+        /// is code and so takes no other mark.
+        func isDisabled(_ control: RichTextControl) -> Bool {
+            !model.isEditable || control.isDisabled(in: model.formatState)
+        }
+
         @ViewBuilder
         private func button(for control: RichTextControl) -> some View {
             if control == .textColor {
@@ -83,7 +89,7 @@
                     label(for: control)
                 }
                 .buttonStyle(.plain)
-                .disabled(!model.isEditable)
+                .disabled(isDisabled(control))
                 .accessibilityLabel(control.accessibilityLabel)
                 .accessibilityIdentifier(control.accessibilityLabel)
                 .accessibilityAddTraits(isActive(control) ? [.isSelected] : [])

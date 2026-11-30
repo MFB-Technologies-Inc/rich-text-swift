@@ -8,6 +8,10 @@
 import Testing
 
 struct ThemeTests {
+    @Test func defaultInlineCodeBackgroundIsNil() {
+        #expect(Theme.default.inlineCodeBackground == nil)
+    }
+
     @Test func defaultHeadingsDescendInSize() {
         let t = Theme.default
         let h1 = t.attributes(for: .heading(1)).fontSize

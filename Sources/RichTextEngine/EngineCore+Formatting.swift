@@ -36,6 +36,9 @@ extension EngineCore {
             if run.textColor != nil, !allowed.contains(.textColor) {
                 result[range].textColor = nil
             }
+            if run.inlineCode != nil, !allowed.contains(.inlineCode) {
+                result[range].inlineCode = nil
+            }
             if let style = run.blockStyle, !allowed.allows(style) {
                 result[range].blockStyle = .paragraph
             }
@@ -53,6 +56,7 @@ extension EngineCore {
         for (flag, option) in [
             (InlineFlag.bold, RichTextFormatting.bold), (.italic, .italic),
             (.underline, .underline), (.strikethrough, .strikethrough),
+            (.inlineCode, .inlineCode),
         ] where !allowed.contains(option) {
             result[flag] = false
         }
@@ -63,5 +67,45 @@ extension EngineCore {
             result.blockStyle = .paragraph
         }
         return result
+    }
+
+    /// `text` with bold, italic, underline, strikethrough and text color
+    /// removed from every inline code run: code is exclusive of every other
+    /// inline attribute, so a code run keeps only `inlineCode` (and its block
+    /// role). Soft line breaks lose code too (see `clearCodeOnSoftBreaks`).
+    /// Returns `text` itself when nothing needs removing.
+    static func exclusiveCode(_ text: AttributedString) -> AttributedString {
+        var result = text
+        for run in text.runs where run.inlineCode == true {
+            if run.bold != nil || run.italic != nil || run.underline != nil
+                || run.strikethrough != nil || run.textColor != nil
+            {
+                clearMarks(in: &result, range: run.range)
+            }
+            clearCodeOnSoftBreaks(in: &result, range: run.range)
+        }
+        return result
+    }
+
+    /// Removes inline code from the soft line breaks in `range`. Markdown ends
+    /// a code span at a break, so code on the break itself couldn't survive a
+    /// round trip; the code on either side stays.
+    static func clearCodeOnSoftBreaks(in text: inout AttributedString, range: Range<AttributedString.Index>) {
+        var index = range.lowerBound
+        while index < range.upperBound {
+            let next = text.index(afterCharacter: index)
+            if text.characters[index] == RichTextHTML.softLineBreak {
+                text[index ..< next].inlineCode = nil
+            }
+            index = next
+        }
+    }
+
+    /// Removes every inline attribute that inline code excludes from `range`.
+    static func clearMarks(in text: inout AttributedString, range: Range<AttributedString.Index>) {
+        for flag in InlineFlag.allCases where flag != .inlineCode {
+            setFlag(flag, nil, in: &text, range: range)
+        }
+        text[range].textColor = nil
     }
 }

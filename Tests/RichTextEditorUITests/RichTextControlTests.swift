@@ -20,6 +20,23 @@ struct RichTextControlTests {
         #expect(RichTextControl.strikethrough.command == .toggleStrikethrough)
     }
 
+    @Test func inlineCodeControlMapsToItsToggleAndFormatting() {
+        #expect(RichTextControl.inlineCode.command == .toggleInlineCode)
+        #expect(RichTextControl.inlineCode.formatting == .inlineCode)
+        #expect(RichTextControl.inlineCode.isActive(in: FormatState(inlineCode: .on)))
+        #expect(!RichTextControl.inlineCode.isActive(in: FormatState()))
+    }
+
+    @Test func codeDisablesTheMarksAndColorButNotItself() {
+        let code = FormatState(inlineCode: .on)
+        for control in [RichTextControl.bold, .italic, .underline, .strikethrough, .textColor] {
+            #expect(control.isDisabled(in: code))
+            #expect(!control.isDisabled(in: FormatState()))
+        }
+        #expect(!RichTextControl.inlineCode.isDisabled(in: code))
+        #expect(!RichTextControl.unorderedList.isDisabled(in: code))
+    }
+
     @Test func listControlsMapToTheirKind() {
         #expect(RichTextControl.unorderedList.command == .toggleList(.unordered))
         #expect(RichTextControl.orderedList.command == .toggleList(.ordered))

@@ -109,6 +109,15 @@ struct CodableFormatTests {
         #expect(try Self.json(Note(body: title + item)) == expected)
     }
 
+    @Test func inlineCodeEncodesToPinnedJSON() throws {
+        var document = AttributedString("x")
+        document.inlineCode = true
+        document.blockStyle = .paragraph
+        let expected = #"{"body":["x",{"com.mfbtech.rich-text-swift.blockStyle":{"type":"paragraph"},"#
+            + #""com.mfbtech.rich-text-swift.inlineCode":true}]}"#
+        #expect(try Self.json(Note(body: document)) == expected)
+    }
+
     @Test func documentRoundTripsThroughCodableConfiguration() throws {
         var doc = AttributedString("Title\n")
         doc.blockStyle = .heading(2)

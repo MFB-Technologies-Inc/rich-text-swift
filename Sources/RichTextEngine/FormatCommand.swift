@@ -17,6 +17,9 @@ public enum FormatCommand: Hashable, Sendable {
     case toggleItalic
     case toggleUnderline
     case toggleStrikethrough
+    /// Makes the selection inline code, clearing its other inline marks and
+    /// color, or removes code if the whole selection already is.
+    case toggleInlineCode
     /// `nil` removes the color attribute (back to theme default).
     case setTextColor(RichTextColor?)
     /// The primitive: set every intersecting block to exactly this style.

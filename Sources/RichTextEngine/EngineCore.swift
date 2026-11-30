@@ -78,14 +78,15 @@ enum EngineCore {
 
     /// Everything the engine requires of a document that arrives from outside
     /// the command layer: LF block separators, no explicit black `textColor`,
-    /// nothing the editor's `allowed` formatting excludes, and a block role on
-    /// every character. Text with no role gets
-    /// `missingBlockStyle`: a paragraph, which is what the encoder writes for
-    /// it, unless the caller knows better. Every path into
-    /// `UIKitEditorEngine.semanticText` that did not come from `EngineCore` itself (the public `text` setter, the
-    /// initializer's pre-populated text view, and `synchronizeFromTextView()`
-    /// after UIKit edits storage directly) goes through here, so a new ingest
-    /// path has one function to call rather than a rule to remember.
+    /// nothing the editor's `allowed` formatting excludes, no inline mark or
+    /// color on inline code, and a block role on every character. Text with
+    /// no role gets `missingBlockStyle`: a paragraph, which is what the encoder
+    /// writes for it, unless the caller knows better. Every path into
+    /// `UIKitEditorEngine.semanticText` that did not come from `EngineCore`
+    /// itself (the public `text` setter, the initializer's pre-populated text
+    /// view, and `synchronizeFromTextView()` after UIKit edits storage
+    /// directly) goes through here, so a new ingest path has one function to
+    /// call rather than a rule to remember.
     ///
     /// Returns `nil` when `text` already complies, so the per-keystroke
     /// `synchronizeFromTextView()` path can tell without comparing documents.
@@ -98,7 +99,9 @@ enum EngineCore {
     ) -> (text: AttributedString, selection: TextSelection)? {
         let hasCR = LineEndings.needsNormalizing(text.unicodeScalars)
         let filled = fillingMissingBlockStyle(LineEndings.normalized(text), with: missingBlockStyle)
-        let normalized = bareSeparators(in: strippingDisallowed(normalizingDefaultColor(filled), allowing: allowed))
+        let normalized = bareSeparators(
+            in: exclusiveCode(strippingDisallowed(normalizingDefaultColor(filled), allowing: allowed))
+        )
         guard normalized != text else { return nil }
         let mappedSelection = hasCR ? LineEndings.selection(selection, mappedThrough: text) : selection
         return (normalized, mappedSelection)
@@ -123,6 +126,8 @@ enum EngineCore {
             applyInline(.flag(.underline), to: text, selection: selection, typingAttributes: typingAttributes)
         case .toggleStrikethrough:
             applyInline(.flag(.strikethrough), to: text, selection: selection, typingAttributes: typingAttributes)
+        case .toggleInlineCode:
+            applyInline(.flag(.inlineCode), to: text, selection: selection, typingAttributes: typingAttributes)
         case let .setTextColor(color):
             applyInline(.color(color), to: text, selection: selection, typingAttributes: typingAttributes)
         case let .setBlockStyle(style):
@@ -158,7 +163,6 @@ enum EngineCore {
         let range = TextOffsets.range(selection, in: text)
         var flagCounts: [InlineFlag: (on: Int, off: Int)] = [:]
         var colors: Set<RichTextColor?> = []
-        var runCount = 0
 
         for run in text[range].runs {
             let slice = text[run.range]
@@ -174,8 +178,12 @@ enum EngineCore {
             if slice.characters.allSatisfy({ $0 == "\n" }) {
                 continue
             }
-            runCount += 1
-            for flag in InlineFlag.allCases {
+            // Code can't carry the other marks or a color (inline code is
+            // exclusive), so a code run says nothing about them: count it
+            // only for `inlineCode` itself. A selection of nothing but code
+            // reads those flags as `.off` and its color as none.
+            let isCode = flagValue(.inlineCode, in: slice)
+            for flag in InlineFlag.allCases where flag == .inlineCode || !isCode {
                 var counts = flagCounts[flag] ?? (0, 0)
                 if flagValue(flag, in: slice) {
                     counts.on += 1
@@ -184,19 +192,16 @@ enum EngineCore {
                 }
                 flagCounts[flag] = counts
             }
-            colors.insert(slice.textColor)
+            if !isCode {
+                colors.insert(slice.textColor)
+            }
         }
 
         for flag in InlineFlag.allCases {
+            // No counted runs (e.g. every run was a skipped newline, or code
+            // for a non-code flag) reads as `.off`.
             let counts = flagCounts[flag] ?? (0, 0)
-            let value: TriState = if runCount == 0 || counts.on == 0 {
-                .off
-            } else if counts.off == 0 {
-                .on
-            } else {
-                .mixed
-            }
-            setState(flag, value, on: &state)
+            setState(flag, counts.on == 0 ? .off : counts.off == 0 ? .on : .mixed, on: &state)
         }
 
         if colors.count > 1 {
@@ -300,6 +305,7 @@ enum EngineCore {
         case .italic: slice.italic == true
         case .underline: slice.underline == true
         case .strikethrough: slice.strikethrough == true
+        case .inlineCode: slice.inlineCode == true
         }
     }
 
@@ -317,6 +323,7 @@ enum EngineCore {
         case .italic: text[range].italic = value
         case .underline: text[range].underline = value
         case .strikethrough: text[range].strikethrough = value
+        case .inlineCode: text[range].inlineCode = value
         }
     }
 
@@ -326,6 +333,7 @@ enum EngineCore {
         case .italic: state.italic = value
         case .underline: state.underline = value
         case .strikethrough: state.strikethrough = value
+        case .inlineCode: state.inlineCode = value
         }
     }
 

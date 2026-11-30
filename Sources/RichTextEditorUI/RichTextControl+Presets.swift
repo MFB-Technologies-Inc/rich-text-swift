@@ -23,7 +23,7 @@ extension [RichTextControl] {
     }
 
     /// Every control Markdown can represent: `html` without underline, which
-    /// has no Markdown form. With `allowedFormatting: .markdown` the
+    /// has no Markdown form, plus inline code. With `allowedFormatting: .markdown` the
     /// `.paragraphStyleAndColor` panel also leaves out its Color row. Use it when you save
     /// documents with `RichTextMarkdown`. Like `html`, it only ever holds controls that
     /// survive a round trip, so a user can't make formatting that is lost on
@@ -33,6 +33,6 @@ extension [RichTextControl] {
     /// way, such as a rich paste, still shows in the editor and is dropped
     /// on save.
     public static var markdown: [RichTextControl] {
-        [.bold, .italic, .strikethrough, .unorderedList, .orderedList, .paragraphStyleAndColor]
+        [.bold, .italic, .strikethrough, .inlineCode, .unorderedList, .orderedList, .paragraphStyleAndColor]
     }
 }

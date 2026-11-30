@@ -43,6 +43,8 @@ public struct Theme: Sendable, Equatable {
     /// `listIndent` because a quote is one fixed step, not a per-level depth
     /// — they only happen to share a value in the default theme.
     public var blockquoteIndent: Double
+    /// Fill behind inline code. `nil` uses the platform's subtle fill.
+    public var inlineCodeBackground: RichTextColor?
 
     // `blockquote` and `blockquoteIndent` default to the same values used by
     // `.default` below: `RichTextCore` is a shipped library product (see
@@ -59,7 +61,8 @@ public struct Theme: Sendable, Equatable {
             fontSize: 17, foregroundColor: RichTextColor(red: 110, green: 110, blue: 110)
         ),
         listIndent: Double,
-        blockquoteIndent: Double = 24
+        blockquoteIndent: Double = 24,
+        inlineCodeBackground: RichTextColor? = nil
     ) {
         self.paragraph = paragraph
         self.heading1 = heading1
@@ -69,6 +72,7 @@ public struct Theme: Sendable, Equatable {
         self.blockquote = blockquote
         self.listIndent = listIndent
         self.blockquoteIndent = blockquoteIndent
+        self.inlineCodeBackground = inlineCodeBackground
     }
 
     /// Visual attributes for a block role. Heading levels outside 1...3 clamp

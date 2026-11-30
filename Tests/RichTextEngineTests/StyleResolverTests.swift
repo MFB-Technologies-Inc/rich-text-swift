@@ -28,6 +28,20 @@ struct StyleResolverTests {
         return StyleResolver.resolve(block: block, typingAttributes: typing, theme: .default)
     }
 
+    @Test func inlineCodeResolvesAsCodeWithTheThemeBackground() {
+        let background = RichTextColor(red: 1, green: 2, blue: 3)
+        var theme = Theme.default
+        theme.inlineCodeBackground = background
+        let code = StyleResolver.resolve(
+            block: .paragraph, typingAttributes: TypingAttributes(inlineCode: true), theme: theme
+        )
+        #expect(code.isCode)
+        #expect(code.codeBackground == background)
+        let plain = StyleResolver.resolve(block: .paragraph, typingAttributes: TypingAttributes(), theme: theme)
+        #expect(!plain.isCode)
+        #expect(plain.codeBackground == nil)
+    }
+
     @Test func paragraphUsesTheThemeBodySize() {
         let style = resolve(Sem.block("abc"))
         #expect(style.fontSize == Theme.default.paragraph.fontSize)

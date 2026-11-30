@@ -11,7 +11,7 @@ import Testing
 struct RichTextFormattingTests {
     private let everyOption: [RichTextFormatting] = [
         .bold, .italic, .underline, .strikethrough, .textColor,
-        .headings, .bulletedLists, .numberedLists, .blockquotes,
+        .headings, .bulletedLists, .numberedLists, .blockquotes, .inlineCode,
     ]
 
     @Test func allHoldsEveryOption() {
@@ -31,9 +31,15 @@ struct RichTextFormattingTests {
 
     @Test func markdownHoldsExactlyWhatMarkdownCanSave() {
         #expect(RichTextFormatting.markdown == [
-            .bold, .italic, .strikethrough,
+            .bold, .italic, .strikethrough, .inlineCode,
             .headings, .bulletedLists, .numberedLists, .blockquotes,
         ])
+    }
+
+    @Test func inlineCodeIsMarkdownOnly() {
+        #expect(RichTextFormatting.all.contains(.inlineCode))
+        #expect(RichTextFormatting.markdown.contains(.inlineCode))
+        #expect(!RichTextFormatting.html.contains(.inlineCode))
     }
 
     @Test func paragraphsAreAlwaysAllowed() {

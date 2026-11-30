@@ -22,7 +22,7 @@ struct MarkdownSample: Identifiable {
             markdown: """
             # SwiftRichText
 
-            Body text with **bold**, *italic*, and ~~strikethrough~~.
+            Body text with **bold**, *italic*, ~~strikethrough~~, and `code`.
 
             ## Lists
 
@@ -88,7 +88,7 @@ struct MarkdownSample: Identifiable {
         ),
         MarkdownSample(
             name: "Future formatting (Markdown)",
-            summary: "Inline code, links, code blocks, tasks — #45 to #49",
+            summary: "Links, code blocks, tasks — #46 to #49",
             markdown: """
             Inline `code`, a [link](https://example.com), and a task list:
 
