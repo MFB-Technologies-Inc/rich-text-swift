@@ -15,6 +15,7 @@ enum BlockOperation {
     case setStyle(BlockStyle)
     case toggleHeading(Int)
     case toggleList(ListKind)
+    case toggleCodeBlock
 }
 
 extension EngineCore {
@@ -53,7 +54,20 @@ extension EngineCore {
             }
             let range = TextOffsets.range(TextSelection(location: block.location, length: block.length), in: result)
             result[range].blockStyle = target
+            if target.isCodeBlock {
+                // Code is literal: a code line keeps no inline formatting.
+                clearMarks(in: &result, range: range)
+                result[range].inlineCode = nil
+            }
             typing.blockStyle = nil
+        }
+        // A caret that lands in code types plain text; only an empty block
+        // still needs its pending role.
+        if selection.isCollapsed, let caret = blocks.first {
+            let target = targetStyle(for: operation, block: caret, in: blocks, pending: typingAttributes.blockStyle)
+            if target.isCodeBlock {
+                typing = TypingAttributes(blockStyle: caret.isEmpty ? target : nil)
+            }
         }
         if !selection.isCollapsed {
             typing.blockStyle = nil
@@ -99,6 +113,13 @@ extension EngineCore {
                 return .listItem(kind, depth: depth)
             }
             return .listItem(kind, depth: 0)
+
+        case .toggleCodeBlock:
+            if blocks.allSatisfy({ currentStyle($0).isCodeBlock }) {
+                return .paragraph
+            }
+            let current = currentStyle(block)
+            return current.isCodeBlock ? current : .codeBlock(language: nil)
         }
     }
 }
