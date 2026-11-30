@@ -86,7 +86,10 @@ extension EngineCore {
         // A fragment ending in a newline leaves the caret in an empty block,
         // which can only hold its role as a pending style.
         typing.blockStyle = caretBlockStyle
-        return EditResult(text: result, selection: caret, typingAttributes: typing)
+        // The fragment was normalized before it took its host's role, so a
+        // paste into a code line is made literal here. The swap keeps lengths
+        // equal, so `caret` stays valid.
+        return EditResult(text: literalCodeBlocks(result), selection: caret, typingAttributes: typing)
     }
 
     /// `fragment` with inline attributes removed from every `"\n"`, and

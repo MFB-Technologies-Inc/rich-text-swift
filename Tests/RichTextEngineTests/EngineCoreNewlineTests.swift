@@ -294,4 +294,16 @@ struct EngineCoreNewlineTests {
         #expect(result.text == doc)
         #expect(result.typingAttributes.blockStyle == nil)
     }
+
+    @Test func returnOnAnEmptyCodeLineBeforeAnotherLanguageLeavesTheCode() {
+        let other = BlockStyle.codeBlock(language: "js")
+        let doc = Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block("b", other))
+        let result = EngineCore.insertNewline(
+            in: doc,
+            selection: .caret(at: 2),
+            typingAttributes: TypingAttributes(blockStyle: swift)
+        )
+        #expect(result.text == doc)
+        #expect(result.typingAttributes.blockStyle == nil)
+    }
 }

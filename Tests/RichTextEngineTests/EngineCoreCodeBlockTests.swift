@@ -140,4 +140,79 @@ struct EngineCoreCodeBlockTests {
         #expect(FormatCommand.setBlockStyle(.codeBlock(language: nil)).isAllowed(by: .markdown))
         #expect(!FormatCommand.setBlockStyle(.codeBlock(language: nil)).isAllowed(by: .html))
     }
+
+    // MARK: Paste and Return keep code literal
+
+    private func expectCanonicalRoundTrip(_ text: AttributedString, sourceLocation: SourceLocation = #_sourceLocation) {
+        #expect(EngineCore.literalCodeBlocks(text) == text, sourceLocation: sourceLocation)
+        #expect(RichTextMarkdown.decode(RichTextMarkdown.encode(text)) == text, sourceLocation: sourceLocation)
+    }
+
+    @Test func richPasteMidCodeLineIsLiteral() {
+        let fragment = Sem.with(Sem.block("XY"), bold: true, color: red)
+        let result = EngineCore.insert(
+            fragment,
+            in: Sem.block("abcd", swift),
+            selection: .caret(at: 2),
+            typingAttributes: TypingAttributes()
+        )
+        #expect(result.text == Sem.block("abXYcd", swift))
+        #expect(result.selection == .caret(at: 4))
+        expectCanonicalRoundTrip(result.text)
+    }
+
+    @Test func richPasteIntoEmptyInnerCodeLineIsLiteral() {
+        let doc = Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block("b", swift))
+        let result = EngineCore.insert(
+            Sem.with(Sem.block("XY"), italic: true),
+            in: doc,
+            selection: .caret(at: 2),
+            typingAttributes: TypingAttributes(blockStyle: swift)
+        )
+        #expect(result.text == Sem.doc(Sem.block("a", swift), Sem.block("XY", swift), Sem.block("b", swift)))
+        expectCanonicalRoundTrip(result.text)
+    }
+
+    @Test func pasteWithSoftBreakIntoCodeSplitsTheLine() {
+        let result = EngineCore.insert(
+            Sem.block("X\u{2028}Y"),
+            in: Sem.block("abcd", swift),
+            selection: .caret(at: 2),
+            typingAttributes: TypingAttributes()
+        )
+        #expect(result.text == Sem.doc(Sem.block("abX", swift), Sem.block("Ycd", swift)))
+        #expect(result.selection == .caret(at: 5))
+        expectCanonicalRoundTrip(result.text)
+    }
+
+    @Test func returnOverSelectionEndingInStyledParagraphLeavesLiteralCode() {
+        let doc = Sem.doc(Sem.block("ab", swift), Sem.with(Sem.block("bold"), bold: true, color: red))
+        let result = EngineCore.insertNewline(
+            in: doc,
+            selection: TextSelection(location: 2, length: 3),
+            typingAttributes: TypingAttributes()
+        )
+        #expect(result.text == Sem.doc(Sem.block("ab", swift), Sem.block("ld", swift)))
+        expectCanonicalRoundTrip(result.text)
+    }
+
+    // MARK: Pinning
+
+    @Test func literalCodeBlocksSplitsOnEverySoftBreak() {
+        let doc = Sem.block("a\u{2028}b\u{2028}c", swift)
+        #expect(EngineCore.literalCodeBlocks(doc) == Sem.doc(Sem.block("a", swift), Sem.block("b", swift), Sem.block("c", swift)))
+    }
+
+    @Test func literalCodeBlocksSoftBreakAtLineEdgesMakesBlankLines() {
+        let doc = Sem.block("\u{2028}a\u{2028}", swift)
+        let result = EngineCore.literalCodeBlocks(doc)
+        #expect(String(result.characters) == "\na\n")
+        #expect(result.runs.allSatisfy { $0.blockStyle == swift || String(result[$0.range].characters) == "\n" })
+    }
+
+    @Test func toggleCodeBlockAtCaretInNonEmptyLineResetsTypingAttributes() {
+        let typing = TypingAttributes(bold: true, textColor: red)
+        let result = apply(.toggleCodeBlock, Sem.block("ab"), .caret(at: 1), typing: typing)
+        #expect(result.typingAttributes == TypingAttributes())
+    }
 }

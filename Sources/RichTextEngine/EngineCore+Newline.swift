@@ -128,7 +128,9 @@ extension EngineCore {
             // Nothing to carry the marker yet — hold it until characters exist.
             typing.blockStyle = newStyle
         }
-        return EditResult(text: result, selection: newSelection, typingAttributes: typing)
+        // Surviving text may have taken a code role (a split over a selection
+        // that ends in a styled paragraph), so keep code literal.
+        return EditResult(text: literalCodeBlocks(result), selection: newSelection, typingAttributes: typing)
     }
 
     /// Whether Return on this empty block leaves its role instead of adding
