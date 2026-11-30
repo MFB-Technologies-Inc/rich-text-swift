@@ -111,14 +111,21 @@
                 traits.insert(.traitItalic)
             }
             let base = UIFont.systemFont(ofSize: style.fontSize)
-            let font = base.fontDescriptor.withSymbolicTraits(traits)
+            let textFont = base.fontDescriptor.withSymbolicTraits(traits)
                 .map { UIFont(descriptor: $0, size: style.fontSize) } ?? base
+            // Code is monospaced and never italic (the engine guarantees that).
+            let font = style.isCode
+                ? UIFont.monospacedSystemFont(ofSize: style.fontSize, weight: style.isBold ? .bold : .regular)
+                : textFont
 
             var attributes: [NSAttributedString.Key: Any] = semantic
             attributes[.font] = font
             // `UIColor.label` is a platform default for when the theme expresses
             // no foreground color (v1's `Theme` has no "default text color"
             // concept) — adding that to `Theme` is deferred past v1.
+            if style.isCode {
+                attributes[.backgroundColor] = style.codeBackground.map(uiColor(_:)) ?? UIColor.secondarySystemFill
+            }
             attributes[.foregroundColor] = style.foregroundColor.map(uiColor(_:)) ?? UIColor.label
             // `.single` is a platform default line style; `Theme` has no concept
             // of underline/strikethrough style (thick, double, color, etc.) to

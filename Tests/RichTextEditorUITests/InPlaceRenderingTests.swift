@@ -23,6 +23,24 @@ import Testing
             return (textView, engine)
         }
 
+        @Test func inlineCodeRendersMonospacedOnABackground() {
+            let font = { (style: RenderedStyle) -> UIFont? in
+                UIKitRendering.attributes(for: style, semantic: [:])[.font] as? UIFont
+            }
+            let code = RenderedStyle(fontSize: 17, isCode: true)
+            let attributes = UIKitRendering.attributes(for: code, semantic: [:])
+            #expect(font(code)?.fontDescriptor.symbolicTraits.contains(.traitMonoSpace) == true)
+            #expect(attributes[.backgroundColor] != nil)
+
+            let heading = RenderedStyle(fontSize: 28, isBold: true, isCode: true)
+            #expect(font(heading)?.fontDescriptor.symbolicTraits.contains(.traitBold) == true)
+
+            let custom = RichTextColor(red: 10, green: 20, blue: 30)
+            let themed = RenderedStyle(fontSize: 17, isCode: true, codeBackground: custom)
+            let color = UIKitRendering.attributes(for: themed, semantic: [:])[.backgroundColor] as? UIColor
+            #expect(color == UIKitRendering.uiColor(custom))
+        }
+
         @Test func aFormattingCommandKeepsTheSameTextStorageContents() {
             let (textView, engine) = editor("<p>hello</p>")
             let storageBefore = textView.textStorage
