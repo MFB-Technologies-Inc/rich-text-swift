@@ -177,7 +177,7 @@ underline and text color, which Markdown can't hold, out of the editor, and add 
 what gets saved. This is an editor that saves to Markdown, not a Markdown source editor: users see
 formatted text, never `**`. Output uses one canonical style (`**bold**`, `*italic*`, `~~strike~~`,
 `-` bullets, `1.` numbering, `#` headings, `>` quotes), so hand-written Markdown is reformatted on
-save. Markdown can't hold an empty paragraph, so blank lines collapse. Import is tolerant: tables,
+save. Markdown can't hold an empty paragraph, so blank lines collapse (except inside a code block). Import is tolerant: tables,
 images and links keep their text. Canonical documents satisfy `decode(encode(x)) == x`; the
 conditions are documented on `RichTextMarkdown.encode`.
 

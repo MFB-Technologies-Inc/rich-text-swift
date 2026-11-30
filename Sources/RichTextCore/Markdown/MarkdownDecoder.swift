@@ -158,8 +158,9 @@ enum MarkdownDecoder {
         }
 
         /// A code block wins over a list or quote around it: keeping the code
-        /// exact matters more than its container. List membership wins over a quote around it, since the flat model
-        /// holds one role per block. A heading's level clamps to 1...3.
+        /// exact matters more than its container. List membership wins over a
+        /// quote around it, since the flat model holds one role per block. A
+        /// heading's level clamps to 1...3.
         static func style(of components: [PresentationIntent.IntentType]) -> BlockStyle {
             for component in components {
                 if case let .codeBlock(languageHint) = component.kind {
