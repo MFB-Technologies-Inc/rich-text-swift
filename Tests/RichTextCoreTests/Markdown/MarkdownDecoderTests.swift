@@ -68,10 +68,6 @@ struct MarkdownDecoderTests {
 
     // MARK: Content outside the model keeps its text
 
-    @Test func inlineCodeKeepsItsText() {
-        #expect(decode("`code` x") == Sem.block("code x"))
-    }
-
     @Test func codeBlockLinesBecomeParagraphs() {
         #expect(decode("```swift\nlet x\n\n  y\n```") == Sem.doc(Sem.block("let x"), Sem.block("  y")))
     }
@@ -102,5 +98,21 @@ struct MarkdownDecoderTests {
 
     @Test func inlineHTMLTagsAreDroppedAndTheirTextKept() {
         #expect(decode("a <u>b</u> c") == Sem.block("a b c"))
+    }
+
+    @Test func codeSpans() {
+        #expect(decode("a `b` c") == MD.block(.paragraph, MD.run("a "), MD.run("b", .code), MD.run(" c")))
+        #expect(decode("`` a`b ``") == MD.block(.paragraph, MD.run("a`b", .code)))
+        #expect(decode("`**x**`") == MD.block(.paragraph, MD.run("**x**", .code)))
+    }
+
+    @Test func marksAroundCodeAreDropped() {
+        #expect(decode("**a `x` b**") == MD.block(
+            .paragraph,
+            MD.run("a ", .bold),
+            MD.run("x", .code),
+            MD.run(" b", .bold)
+        ))
+        #expect(decode("~~`a`~~") == MD.block(.paragraph, MD.run("a", .code)))
     }
 }

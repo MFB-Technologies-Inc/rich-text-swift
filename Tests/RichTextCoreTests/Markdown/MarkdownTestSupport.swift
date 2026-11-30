@@ -10,7 +10,7 @@ import Foundation
 /// Builders for blocks with mixed inline formatting, alongside `Sem`.
 enum MD {
     enum Mark: Hashable {
-        case bold, italic, strikethrough, underline
+        case bold, italic, strikethrough, underline, code
     }
 
     static func run(_ text: String, _ marks: Mark...) -> AttributedString {
@@ -25,6 +25,7 @@ enum MD {
             case .italic: a.italic = true
             case .strikethrough: a.strikethrough = true
             case .underline: a.underline = true
+            case .code: a.inlineCode = true
             }
         }
         return a
@@ -51,6 +52,9 @@ extension AttributedString {
             }
             if run.strikethrough == true {
                 marks += "s"
+            }
+            if run.inlineCode == true {
+                marks += "c"
             }
             let role = run.blockStyle.map { "\($0)" } ?? "-"
             return "\(String(self[run.range].characters).debugDescription)[\(marks)]{\(role)}"

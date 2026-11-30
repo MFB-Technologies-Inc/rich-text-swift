@@ -68,14 +68,19 @@ enum MarkdownDecoder {
                 return
             }
             var piece = AttributedString(inline.contains(.lineBreak) ? String(RichTextHTML.softLineBreak) : text)
-            if inline.contains(.stronglyEmphasized) {
-                piece.bold = true
-            }
-            if inline.contains(.emphasized) {
-                piece.italic = true
-            }
-            if inline.contains(.strikethrough) {
-                piece.strikethrough = true
+            if inline.contains(.code) {
+                // Code is literal: marks around a code span don't carry into it.
+                piece.inlineCode = true
+            } else {
+                if inline.contains(.stronglyEmphasized) {
+                    piece.bold = true
+                }
+                if inline.contains(.emphasized) {
+                    piece.italic = true
+                }
+                if inline.contains(.strikethrough) {
+                    piece.strikethrough = true
+                }
             }
 
             let row = components.first { $0.kind == .tableHeaderRow || Self.isTableRow($0.kind) }
