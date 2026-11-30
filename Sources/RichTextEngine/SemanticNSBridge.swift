@@ -32,6 +32,7 @@ enum SemanticNSBridge {
     static let underlineKey = NSAttributedString.Key(RichTextAttributes.UnderlineKey.name)
     static let strikethroughKey = NSAttributedString.Key(RichTextAttributes.StrikethroughKey.name)
     static let textColorKey = NSAttributedString.Key(RichTextAttributes.TextColorKey.name)
+    static let inlineCodeKey = NSAttributedString.Key(RichTextAttributes.InlineCodeKey.name)
 
     /// The semantic attribute dictionary for one run: block style (if any),
     /// whichever inline flags are `true`, and the text color (if any). Values
@@ -53,6 +54,9 @@ enum SemanticNSBridge {
         }
         if slice.strikethrough == true {
             attributes[strikethroughKey] = true
+        }
+        if slice.inlineCode == true {
+            attributes[inlineCodeKey] = true
         }
         if let color = slice.textColor {
             attributes[textColorKey] = color
@@ -86,6 +90,9 @@ enum SemanticNSBridge {
         if typingAttributes.strikethrough {
             attributes[strikethroughKey] = true
         }
+        if typingAttributes.inlineCode {
+            attributes[inlineCodeKey] = true
+        }
         if let color = typingAttributes.textColor {
             attributes[textColorKey] = color
         }
@@ -96,7 +103,7 @@ enum SemanticNSBridge {
     /// a `TypingAttributes` from a semantic attribute dictionary (e.g. one
     /// read straight off `UITextView.typingAttributes`). Single owner for
     /// this direction of the mapping too, so an adapter doesn't hand-roll it
-    /// and risk enumerating the four inline flags plus color against their
+    /// and risk enumerating the inline flags plus color against their
     /// keys differently than the rest of this bridge does. Reads each known
     /// key with a conditional cast; an unknown key, or a known key with an
     /// unexpected value type, is silently ignored — never crashes, never
@@ -108,13 +115,14 @@ enum SemanticNSBridge {
         typingAttributes.italic = (semantic[italicKey] as? Bool) == true
         typingAttributes.underline = (semantic[underlineKey] as? Bool) == true
         typingAttributes.strikethrough = (semantic[strikethroughKey] as? Bool) == true
+        typingAttributes.inlineCode = (semantic[inlineCodeKey] as? Bool) == true
         typingAttributes.textColor = semantic[textColorKey] as? RichTextColor
         return typingAttributes
     }
 
     /// Converts a semantic `AttributedString` to `NSAttributedString`,
     /// carrying only semantic attributes. Block-separator `\n` characters
-    /// never carry *inline* attributes (bold/italic/underline/strikethrough/
+    /// never carry *inline* attributes (bold/italic/underline/strikethrough/code/
     /// color) in the result — that is the invariant the rest of the engine
     /// and the HTML serializer depend on (a separator decorated with inline
     /// attributes would break `decode(encode(x)) == x`).
@@ -236,6 +244,7 @@ enum SemanticNSBridge {
         let italic = (attributes[italicKey] as? Bool) == true
         let underline = (attributes[underlineKey] as? Bool) == true
         let strikethrough = (attributes[strikethroughKey] as? Bool) == true
+        let inlineCode = (attributes[inlineCodeKey] as? Bool) == true
         let color = attributes[textColorKey] as? RichTextColor
 
         // A real text view applies its typing attributes to every
@@ -275,6 +284,9 @@ enum SemanticNSBridge {
                 }
                 if strikethrough {
                     piece.strikethrough = true
+                }
+                if inlineCode {
+                    piece.inlineCode = true
                 }
                 if let color {
                     piece.textColor = color

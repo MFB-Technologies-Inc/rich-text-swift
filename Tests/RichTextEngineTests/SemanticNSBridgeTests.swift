@@ -60,6 +60,21 @@ struct SemanticNSBridgeTests {
         #expect(roundTrip(doc) == doc)
     }
 
+    @Test func inlineCode() {
+        var code = Sem.block("code")
+        code.inlineCode = true
+        let doc = Sem.block("a ") + code + Sem.block(" b")
+        #expect(roundTrip(doc) == doc)
+    }
+
+    @Test func inlineCodeTravelsThroughTypingAttributes() {
+        var typing = TypingAttributes()
+        typing.inlineCode = true
+        let attributes = SemanticNSBridge.semanticAttributes(block: nil, typingAttributes: typing)
+        #expect(attributes[SemanticNSBridge.inlineCodeKey] as? Bool == true)
+        #expect(SemanticNSBridge.typingAttributes(from: attributes) == typing)
+    }
+
     /// Blocker 1's storage read-back path: an `NSAttributedString` can carry
     /// an explicit black `textColorKey` attribute — e.g. a text view a
     /// consumer pre-populated before ever going through the command layer —
@@ -455,6 +470,7 @@ struct SemanticNSBridgeTests {
             case .italic: SemanticNSBridge.italicKey
             case .underline: SemanticNSBridge.underlineKey
             case .strikethrough: SemanticNSBridge.strikethroughKey
+            case .inlineCode: SemanticNSBridge.inlineCodeKey
             }
             #expect(attributes[key] as? Bool == true)
             #expect(attributes.count == 1)
@@ -487,6 +503,7 @@ struct SemanticNSBridgeTests {
             case .italic: SemanticNSBridge.italicKey
             case .underline: SemanticNSBridge.underlineKey
             case .strikethrough: SemanticNSBridge.strikethroughKey
+            case .inlineCode: SemanticNSBridge.inlineCodeKey
             }
             let typing = SemanticNSBridge.typingAttributes(from: [key: true])
             var expected = TypingAttributes()

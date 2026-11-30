@@ -16,6 +16,7 @@ extension FormatCommand {
         case .toggleItalic: formatting.contains(.italic)
         case .toggleUnderline: formatting.contains(.underline)
         case .toggleStrikethrough: formatting.contains(.strikethrough)
+        case .toggleInlineCode: formatting.contains(.inlineCode)
         case let .setTextColor(color): color == nil || color == .black || formatting.contains(.textColor)
         case let .setBlockStyle(style): formatting.allows(style)
         case .toggleHeading: formatting.contains(.headings)

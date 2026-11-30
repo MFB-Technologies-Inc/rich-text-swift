@@ -36,6 +36,9 @@ extension EngineCore {
             if run.textColor != nil, !allowed.contains(.textColor) {
                 result[range].textColor = nil
             }
+            if run.inlineCode != nil, !allowed.contains(.inlineCode) {
+                result[range].inlineCode = nil
+            }
             if let style = run.blockStyle, !allowed.allows(style) {
                 result[range].blockStyle = .paragraph
             }
@@ -53,6 +56,7 @@ extension EngineCore {
         for (flag, option) in [
             (InlineFlag.bold, RichTextFormatting.bold), (.italic, .italic),
             (.underline, .underline), (.strikethrough, .strikethrough),
+            (.inlineCode, .inlineCode),
         ] where !allowed.contains(option) {
             result[flag] = false
         }
@@ -63,5 +67,30 @@ extension EngineCore {
             result.blockStyle = .paragraph
         }
         return result
+    }
+
+    /// `text` with bold, italic, underline, strikethrough and text color
+    /// removed from every inline code run: code is exclusive of every other
+    /// inline attribute, so a code run keeps only `inlineCode` (and its block
+    /// role). Returns `text` itself when no code run carries any of them.
+    static func exclusiveCode(_ text: AttributedString) -> AttributedString {
+        var result = text
+        for run in text.runs where run.inlineCode == true {
+            guard run.bold != nil || run.italic != nil || run.underline != nil
+                || run.strikethrough != nil || run.textColor != nil
+            else {
+                continue
+            }
+            clearMarks(in: &result, range: run.range)
+        }
+        return result
+    }
+
+    /// Removes every inline attribute that inline code excludes from `range`.
+    static func clearMarks(in text: inout AttributedString, range: Range<AttributedString.Index>) {
+        for flag in InlineFlag.allCases where flag != .inlineCode {
+            setFlag(flag, nil, in: &text, range: range)
+        }
+        text[range].textColor = nil
     }
 }
