@@ -212,7 +212,7 @@ struct RichTextControlTests {
         #expect(control.command == .toggleCodeBlock)
         #expect(control.formatting == .codeBlocks)
         #expect(control.systemImage == "curlybraces")
-        #expect(control.accessibilityLabel == "Code Block")
+        #expect(control.accessibilityLabel == "Code block")
         #expect(control.isActive(in: FormatState(blockStyle: .codeBlock(language: "swift"))))
         #expect(control.isActive(in: FormatState(blockStyle: .codeBlock(language: nil))))
         #expect(!control.isActive(in: FormatState(blockStyle: .paragraph)))

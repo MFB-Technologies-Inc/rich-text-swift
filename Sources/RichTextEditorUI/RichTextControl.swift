@@ -203,7 +203,7 @@ extension RichTextControl {
         case .textColor: "Text color"
         case .unorderedList: "Bulleted list"
         case .orderedList: "Numbered list"
-        case .codeBlock: "Code Block"
+        case .codeBlock: "Code block"
         case let .heading(level): "Heading \(level.rawValue)"
         case .paragraphStyleAndColor: "Format"
         }
