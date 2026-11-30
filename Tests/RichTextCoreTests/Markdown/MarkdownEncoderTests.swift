@@ -136,4 +136,37 @@ struct MarkdownEncoderTests {
         run.bold = true
         #expect(encode(MD.block(.paragraph, run)) == "`x`")
     }
+
+    private let swift = BlockStyle.codeBlock(language: "swift")
+
+    @Test func codeLinesEncodeAsOneFence() {
+        let doc = Sem.doc(
+            Sem.block("p"),
+            Sem.block("let a = 1", swift),
+            Sem.block(""),
+            Sem.block("  b", swift),
+            Sem.block("q")
+        )
+        #expect(encode(doc) == "p\n\n```swift\nlet a = 1\n\n  b\n```\n\nq")
+    }
+
+    @Test func fenceOutgrowsBackticksInTheCode() {
+        let doc = Sem.block("a ``` b ```` c", .codeBlock(language: nil))
+        #expect(encode(doc) == "`````\na ``` b ```` c\n`````")
+    }
+
+    @Test func languageWithABacktickUsesTildes() {
+        let doc = Sem.block("~~~ x", .codeBlock(language: "a`b"))
+        #expect(encode(doc) == "~~~~a`b\n~~~ x\n~~~~")
+    }
+
+    @Test func differentLanguagesAreSeparateFences() {
+        let doc = Sem.doc(Sem.block("a", swift), Sem.block("b", .codeBlock(language: "js")))
+        #expect(encode(doc) == "```swift\na\n```\n\n```js\nb\n```")
+    }
+
+    @Test func codeAfterAListEndsTheList() {
+        let doc = Sem.doc(Sem.block("i", ul0), Sem.block("x", swift), Sem.block("j", ul0))
+        #expect(encode(doc) == "- i\n\n```swift\nx\n```\n\n- j")
+    }
 }

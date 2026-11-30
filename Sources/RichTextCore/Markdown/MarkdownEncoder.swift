@@ -7,7 +7,7 @@
 import Foundation
 
 /// Encodes a semantic `AttributedString` into canonical Markdown: a blank line
-/// between blocks, and list items tight.
+/// between blocks, list items tight, and each code block one fence.
 enum MarkdownEncoder {
     /// One open level of the list stack: the current item's kind, number and
     /// marker width, which is how far its children are indented.
@@ -21,13 +21,28 @@ enum MarkdownEncoder {
         var out = ""
         var lists: [ListLevel] = []
         var previousWasListItem = false
-        // Markdown can't hold an empty block, so empty blocks are skipped.
-        for block in DocumentBlocks.split(attr) where !block.slice.isEmpty {
+        let blocks = DocumentBlocks.split(attr)
+        var index = 0
+        while index < blocks.count {
+            let block = blocks[index]
+            index += 1
+            // Markdown can't hold an empty block, so empty blocks are skipped,
+            // except a blank line inside a code block, which the group below
+            // takes in. (`DocumentBlocks` gives only those a code role.)
+            guard !block.slice.isEmpty else { continue }
             let content = attr[block.slice]
             var isListItem = false
             let text: String
             switch block.style {
-            case .paragraph, .codeBlock:
+            case let .codeBlock(language):
+                // A code block is every following line with the same role.
+                var lines = [String(content.characters)]
+                while index < blocks.count, blocks[index].style == block.style {
+                    lines.append(String(attr[blocks[index].slice].characters))
+                    index += 1
+                }
+                text = codeBlock(lines, language: language)
+            case .paragraph:
                 text = MarkdownInlineEncoder.encode(content, heading: false, continuation: "")
             case let .heading(level):
                 let hashes = String(repeating: "#", count: BlockStyle.clampedHeadingLevel(level))

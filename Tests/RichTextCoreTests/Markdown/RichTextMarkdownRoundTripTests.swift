@@ -133,6 +133,39 @@ struct RichTextMarkdownRoundTripTests {
         expectRoundTrip(MD.block(.listItem(.unordered, depth: 0), MD.run(text, .code)))
     }
 
+    @Test func codeBlockCases() {
+        let swift = BlockStyle.codeBlock(language: "swift")
+        let none = BlockStyle.codeBlock(language: nil)
+        expectRoundTrip(Sem.block("let a = 1", swift))
+        expectRoundTrip(Sem.doc(Sem.block("    indented", none), Sem.block("\ttab\tbed", none)))
+        expectRoundTrip(Sem.block("``` and ~~~ and ````", none))
+        expectRoundTrip(Sem.block("*a* **b** _c_ # d > e - f <b> \\ & [x](y)", none))
+        expectRoundTrip(Sem.block("x", .codeBlock(language: "a`b")))
+        expectRoundTrip(Sem.block("   ", none))
+        expectRoundTrip(Sem.doc(Sem.block("a", swift), Sem.block("b", .codeBlock(language: "js"))))
+        expectRoundTrip(Sem.doc(
+            Sem.block("T", .heading(1)),
+            Sem.block("x", swift),
+            Sem.block("i", .listItem(.ordered, depth: 0)),
+            Sem.block("y", none),
+            Sem.block("q", .blockquote)
+        ))
+    }
+
+    /// A non-empty paragraph keeps two same-language code blocks apart.
+    @Test func paragraphSeparatesCodeBlocks() {
+        let swift = BlockStyle.codeBlock(language: "swift")
+        expectRoundTrip(Sem.doc(Sem.block("a", swift), Sem.block("p"), Sem.block("b", swift)))
+    }
+
+    /// Only an empty block between two same-language code blocks makes them
+    /// one: an empty block there *is* a blank code line (the list rule).
+    @Test func emptyBlockBetweenSameLanguageCodeJoinsThem() {
+        let swift = BlockStyle.codeBlock(language: "swift")
+        let doc = Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block("b", swift))
+        #expect(RichTextMarkdown.encode(doc) == "```swift\na\n\nb\n```")
+    }
+
     @Test func headingKeepsTrailingHashes() {
         expectRoundTrip(Sem.block("Title #", .heading(1)))
     }
@@ -145,6 +178,8 @@ struct RichTextMarkdownRoundTripTests {
             "> quote\\\n> more",
             "***a**b*",
             "Use `x` and ``a`b`` here.",
+            "```swift\nlet a = 1\n\n  b\n```",
+            "````\n```\n````",
         ] {
             #expect(RichTextMarkdown.encode(RichTextMarkdown.decode(markdown)) == markdown)
         }
@@ -168,9 +203,10 @@ struct RichTextMarkdownRoundTripTests {
     private static func randomDocument(_ random: inout SplitMix64) -> AttributedString {
         var document = AttributedString()
         var depth = -1
+        var previousStyle: BlockStyle?
         for index in 0 ..< random.next(1 ... 6) {
             let style: BlockStyle
-            switch random.next(0 ... 5) {
+            switch random.next(0 ... 6) {
             case 0:
                 style = .heading(random.next(1 ... 3))
                 depth = -1
@@ -180,14 +216,23 @@ struct RichTextMarkdownRoundTripTests {
             case 2, 3:
                 depth = min(depth + 2, random.next(0 ... 3))
                 style = .listItem(random.next(0 ... 1) == 0 ? .ordered : .unordered, depth: depth)
+            case 6:
+                style = .codeBlock(language: random.next(0 ... 1) == 0 ? nil : "swift")
+                depth = -1
             default:
                 style = .paragraph
                 depth = -1
             }
             if index > 0 {
+                // An empty block between two equal code roles is a blank
+                // code line.
+                if style.isCodeBlock, style == previousStyle, random.next(0 ... 2) == 0 {
+                    document += AttributedString("\n")
+                }
                 document += AttributedString("\n")
             }
             document += randomBlock(&random, style: style)
+            previousStyle = style
         }
         return document
     }
@@ -196,6 +241,15 @@ struct RichTextMarkdownRoundTripTests {
         var isHeading = false
         if case .heading = style {
             isHeading = true
+        }
+        if style.isCodeBlock {
+            // Code carries no marks and no soft breaks.
+            let text = (0 ..< random.next(1 ... 3))
+                .map { _ in words[random.next(0 ... words.count - 1)] }
+                .joined(separator: " ")
+            var code = AttributedString((random.next(0 ... 3) == 0 ? "  " : "") + text)
+            code.blockStyle = style
+            return code
         }
         var block = AttributedString()
         var previousMarks: Set<MD.Mark>?
