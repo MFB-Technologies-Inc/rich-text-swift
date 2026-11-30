@@ -176,4 +176,16 @@ struct StyleResolverTests {
         let style = resolve(Sem.with(Sem.block("q", .blockquote), color: red), block: .blockquote)
         #expect(style.foregroundColor == red)
     }
+
+    @Test func codeLineRendersAsCode() {
+        let style = StyleResolver.resolve(
+            block: .codeBlock(language: "swift"),
+            typingAttributes: TypingAttributes(),
+            theme: .default
+        )
+        #expect(style.isCode)
+        #expect(style.fontSize == Theme.default.codeBlock.fontSize)
+        #expect(style.indentLevel == 0)
+        #expect(style.codeBackground == Theme.default.inlineCodeBackground)
+    }
 }

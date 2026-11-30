@@ -25,7 +25,7 @@ struct RenderedStyle: Hashable, Sendable {
     /// item, `Theme.blockquoteIndent` for a quote — so the adapter needs no
     /// visual constant of its own. 0 for blocks that are not indented.
     var headIndent: Double
-    /// Inline code: the adapter renders it in a monospaced font on a fill.
+    /// Inline code or a code line: the adapter renders it in a monospaced font on a fill.
     var isCode: Bool
     /// The theme's fill behind code, set only when `isCode`. `nil` leaves the
     /// platform's subtle fill to the adapter.
@@ -89,8 +89,8 @@ enum StyleResolver {
             foregroundColor: typingAttributes.textColor ?? blockAttributes.foregroundColor,
             indentLevel: indentLevel,
             headIndent: headIndent,
-            isCode: typingAttributes.inlineCode,
-            codeBackground: typingAttributes.inlineCode ? theme.inlineCodeBackground : nil
+            isCode: typingAttributes.inlineCode || block.isCodeBlock,
+            codeBackground: typingAttributes.inlineCode || block.isCodeBlock ? theme.inlineCodeBackground : nil
         )
     }
 
