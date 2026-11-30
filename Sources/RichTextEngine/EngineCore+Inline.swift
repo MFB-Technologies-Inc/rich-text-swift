@@ -52,6 +52,7 @@ extension EngineCore {
                 setFlag(.inlineCode, turnOn ? true : nil, in: &result, range: range)
                 if turnOn {
                     clearMarks(in: &result, range: range)
+                    clearCodeOnSoftBreaks(in: &result, range: range)
                 }
             }
             typing = turnOn ? clearingMarks(typing) : typing

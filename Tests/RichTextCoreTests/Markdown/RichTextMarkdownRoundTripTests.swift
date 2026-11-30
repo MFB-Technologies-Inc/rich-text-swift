@@ -99,6 +99,9 @@ struct RichTextMarkdownRoundTripTests {
         }
         expectRoundTrip(MD.block(.paragraph, MD.run("x"), MD.run("\u{2028}"), MD.run("a``b", .code)))
         expectRoundTrip(MD.block(.blockquote, MD.run("x"), MD.run("\u{2028}"), MD.run("```", .code)))
+        // Code on both sides of a soft break, the break itself plain: the
+        // form the editor keeps code in.
+        expectRoundTrip(MD.block(.paragraph, MD.run("a", .code), MD.run("\u{2028}"), MD.run("b", .code)))
     }
 
     @Test func tenItemsKeepTheirChildren() {

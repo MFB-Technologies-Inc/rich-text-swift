@@ -47,6 +47,21 @@ struct EngineCoreInlineCodeTests {
         #expect(result.typingAttributes.textColor == nil)
     }
 
+    /// Markdown ends a code span at a soft line break, so the break itself
+    /// never carries code; code on it couldn't survive a round trip.
+    @Test func codeSkipsSoftLineBreaks() {
+        let result = apply(.toggleInlineCode, Sem.block("a\u{2028}b"), TextSelection(location: 0, length: 3))
+        #expect(result.text == code("a") + Sem.block("\u{2028}") + code("b"))
+    }
+
+    @Test func ingestTakesCodeOffSoftLineBreaks() {
+        let normalized = EngineCore.normalizedIngest(
+            code("a\u{2028}b"),
+            selection: TextSelection(location: 0, length: 0)
+        )
+        #expect(normalized?.text == code("a") + Sem.block("\u{2028}") + code("b"))
+    }
+
     @Test func togglingCodeOffRemovesOnlyCode() {
         let all = TextSelection(location: 0, length: 2)
         let result = apply(.toggleInlineCode, code("ab"), all)
