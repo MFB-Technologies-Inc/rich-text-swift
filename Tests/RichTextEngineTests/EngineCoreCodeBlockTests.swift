@@ -200,7 +200,11 @@ struct EngineCoreCodeBlockTests {
 
     @Test func literalCodeBlocksSplitsOnEverySoftBreak() {
         let doc = Sem.block("a\u{2028}b\u{2028}c", swift)
-        #expect(EngineCore.literalCodeBlocks(doc) == Sem.doc(Sem.block("a", swift), Sem.block("b", swift), Sem.block("c", swift)))
+        #expect(EngineCore.literalCodeBlocks(doc) == Sem.doc(
+            Sem.block("a", swift),
+            Sem.block("b", swift),
+            Sem.block("c", swift)
+        ))
     }
 
     @Test func literalCodeBlocksSoftBreakAtLineEdgesMakesBlankLines() {
