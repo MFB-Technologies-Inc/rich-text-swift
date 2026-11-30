@@ -15,7 +15,7 @@ enum HTMLEncoder {
             switch block.style {
             case let .listItem(kind, depth):
                 lists.appendItem(kind: kind, depth: depth, inline: inline)
-            case .paragraph:
+            case .paragraph, .codeBlock:
                 lists.closeAll()
                 lists.segments.append("<p>\(inline)</p>")
             case let .heading(level):

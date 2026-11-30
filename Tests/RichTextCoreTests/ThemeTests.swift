@@ -68,4 +68,10 @@ struct ThemeTests {
     @Test func defaultBlockquoteIndentIsTwentyFourPoints() {
         #expect(Theme.default.blockquoteIndent == 24)
     }
+
+    @Test func codeBlockHasItsOwnAttributes() {
+        let theme = Theme.default
+        #expect(theme.attributes(for: .codeBlock(language: "swift")) == theme.codeBlock)
+        #expect(theme.codeBlock == Theme.BlockAttributes(fontSize: 15))
+    }
 }

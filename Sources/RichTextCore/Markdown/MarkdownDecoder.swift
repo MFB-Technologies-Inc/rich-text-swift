@@ -37,7 +37,7 @@ enum MarkdownDecoder {
     private struct Block {
         enum Kind {
             case text
-            /// One paragraph per line.
+            /// One code line per line.
             case code
             /// Raw HTML source, decoded with `RichTextHTML`.
             case html
@@ -110,14 +110,15 @@ enum MarkdownDecoder {
         }
 
         /// Joins blocks with bare `\n` separators. A code block becomes one
-        /// paragraph per line, and an HTML block becomes whatever
+        /// code line per line, and an HTML block becomes whatever
         /// `RichTextHTML.decode` makes of it, so its text survives and its tags
-        /// don't. Empty blocks are dropped: Markdown can't hold one, so there
-        /// is nothing to keep.
+        /// don't. Empty blocks are dropped (Markdown can't hold one), except
+        /// blank lines inside a code block, which `lines(of:)` has already
+        /// trimmed to the inner ones.
         func finish() -> AttributedString {
             var result = AttributedString()
             for block in blocks {
-                for line in lines(of: block) where !line.characters.isEmpty {
+                for line in lines(of: block) where !line.characters.isEmpty || block.kind == .code {
                     if !result.characters.isEmpty {
                         result += AttributedString("\n")
                     }
@@ -134,7 +135,14 @@ enum MarkdownDecoder {
                 line.blockStyle = block.style
                 return [line]
             case .code:
-                return String(block.text.characters).split(separator: "\n").map {
+                var lines = String(block.text.characters).split(separator: "\n", omittingEmptySubsequences: false)
+                while lines.first?.isEmpty == true {
+                    lines.removeFirst()
+                }
+                while lines.last?.isEmpty == true {
+                    lines.removeLast()
+                }
+                return lines.map {
                     var line = AttributedString(String($0))
                     line.blockStyle = block.style
                     return line
@@ -149,9 +157,17 @@ enum MarkdownDecoder {
             }
         }
 
-        /// List membership wins over a quote around it, since the flat model
-        /// holds one role per block. A heading's level clamps to 1...3.
+        /// A code block wins over a list or quote around it: keeping the code
+        /// exact matters more than its container. List membership wins over a
+        /// quote around it, since the flat model holds one role per block. A
+        /// heading's level clamps to 1...3.
         static func style(of components: [PresentationIntent.IntentType]) -> BlockStyle {
+            for component in components {
+                if case let .codeBlock(languageHint) = component.kind {
+                    let language = languageHint?.trimmingCharacters(in: .whitespaces)
+                    return .codeBlock(language: language?.isEmpty == false ? language : nil)
+                }
+            }
             let itemCount = components.count { isListItem($0.kind) }
             if itemCount > 0 {
                 // `components` runs innermost first.

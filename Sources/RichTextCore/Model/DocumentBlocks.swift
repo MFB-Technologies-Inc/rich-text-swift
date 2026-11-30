@@ -33,8 +33,11 @@ enum DocumentBlocks {
             index = attr.index(afterCharacter: index)
         }
         pushBlock(end: attr.endIndex)
-        for index in blocks.indices.dropFirst().dropLast() where blocks[index].slice.isEmpty {
-            if let role = BlockStyle.roleOfEmptyBlock(between: blocks[index - 1].style, and: blocks[index + 1].style) {
+        let resolved = BlockStyle.resolvingEmptyBlocks(
+            blocks.map { $0.slice.isEmpty ? nil : $0.style }
+        )
+        for (index, role) in resolved.enumerated() where blocks[index].slice.isEmpty {
+            if let role {
                 blocks[index].style = role
             }
         }

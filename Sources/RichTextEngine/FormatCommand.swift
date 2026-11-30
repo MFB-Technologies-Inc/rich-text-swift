@@ -31,4 +31,9 @@ public enum FormatCommand: Hashable, Sendable {
     /// intersecting block is already a list of that kind. Existing nesting
     /// depth is preserved.
     case toggleList(ListKind)
+
+    /// Makes code lines, clearing their inline marks, inline code and color,
+    /// or reverts to `.paragraph` if every intersecting block already is
+    /// one. A line that is already code keeps its language.
+    case toggleCodeBlock
 }

@@ -10,16 +10,26 @@ import SwiftUI
 /// The live `RichTextHTML.encode` output of the editor's document, plus the two
 /// round-trip checks worth watching while editing.
 ///
-/// HTML has no form for inline code, so losing it on save is expected: the
-/// first check compares against the document without it, and the footer says
-/// so. A red mark means a real codec bug.
+/// HTML has no form for inline code or code blocks, so losing them on save is
+/// expected: code blocks are saved as plain paragraphs. The first check compares
+/// against the document without them, and the footer says so. A red mark means
+/// a real codec bug.
 struct HTMLTab: View {
     let document: AttributedString
 
     var body: some View {
         let html = RichTextHTML.encode(document)
         let decoded = RichTextHTML.decode(html)
-        let hasCode = document.runs.contains { $0.inlineCode == true }
+        let hasCodeBlock = document.runs.contains { run in
+            if case .codeBlock = run.blockStyle {
+                return true
+            }
+            return false
+        }
+        let hasInlineCode = document.runs.contains { $0.inlineCode == true }
+        // The codec is checked on what HTML can hold, so the expected losses
+        // (code, collapsed whitespace) don't show as failures.
+        let htmlOfForm = RichTextHTML.encode(Self.htmlForm(of: document))
         NavigationStack {
             List {
                 Section {
@@ -29,14 +39,13 @@ struct HTMLTab: View {
                     )
                     CheckRow(
                         title: "encode(decode(html)) == html",
-                        passes: RichTextHTML.encode(decoded) == html
+                        passes: RichTextHTML.encode(RichTextHTML.decode(htmlOfForm)) == htmlOfForm
                     )
                 } header: {
                     Text("Round trip")
                 } footer: {
-                    if hasCode {
-                        Text("Inline code has no HTML form, so it is dropped on save, as expected. " +
-                            "The first check leaves it out.")
+                    if hasCodeBlock || hasInlineCode {
+                        Text(Self.lossNote(hasInlineCode: hasInlineCode, hasCodeBlock: hasCodeBlock))
                     }
                 }
                 Section {
@@ -63,14 +72,69 @@ struct HTMLTab: View {
 }
 
 extension HTMLTab {
-    /// `document` as HTML can hold it: without inline code. What
-    /// `decode(encode(document))` should equal.
-    static func htmlForm(of document: AttributedString) -> AttributedString {
-        var stripped = document
-        for run in document.runs {
-            stripped[run.range].inlineCode = nil
+    /// Why the checks may differ from the document, as expected.
+    static func lossNote(hasInlineCode: Bool, hasCodeBlock: Bool) -> String {
+        var parts: [String] = []
+        if hasInlineCode {
+            parts.append("inline code is saved as plain text")
         }
-        return stripped
+        if hasCodeBlock {
+            parts.append("code blocks are saved as plain paragraphs and their indentation and " +
+                "repeated spaces collapse (#41)")
+        }
+        let sentence = parts.joined(separator: "; ")
+        return sentence.prefix(1).uppercased() + sentence.dropFirst() + ", as expected. Both checks account for that."
+    }
+
+    /// `document` as HTML can hold it: without inline code, and with code
+    /// lines as plain paragraphs whose whitespace is collapsed the way
+    /// `RichTextHTML.decode` collapses it. What `decode(encode(document))`
+    /// should equal.
+    static func htmlForm(of document: AttributedString) -> AttributedString {
+        var result = AttributedString()
+        var start = document.startIndex
+        let lines = document.characters.split(separator: "\n", omittingEmptySubsequences: false)
+        for (offset, line) in lines.enumerated() {
+            let end = document.index(start, offsetByCharacters: line.count)
+            var piece = AttributedString(document[start ..< end])
+            piece.inlineCode = nil
+            if case .codeBlock = piece.runs.first?.blockStyle {
+                piece = AttributedString(collapsedLikeHTML(String(line)))
+                if !piece.characters.isEmpty {
+                    piece.blockStyle = .paragraph
+                }
+            }
+            if offset > 0 {
+                result += AttributedString("\n")
+            }
+            result += piece
+            start = end < document.endIndex ? document.index(afterCharacter: end) : end
+        }
+        return result
+    }
+
+    /// `text` as `RichTextHTML.decode` reads a paragraph: each run of space,
+    /// tab, line feed, carriage return or form feed becomes one space, and
+    /// the block's edges are trimmed. HTML has no way to keep indentation or
+    /// repeated spaces yet (#41).
+    static func collapsedLikeHTML(_ text: String) -> String {
+        var collapsed = String.UnicodeScalarView()
+        var afterSpace = true
+        for scalar in text.unicodeScalars {
+            if scalar == " " || scalar == "\t" || scalar == "\n" || scalar == "\r" || scalar == "\u{0C}" {
+                if !afterSpace {
+                    collapsed.append(" ")
+                    afterSpace = true
+                }
+            } else {
+                collapsed.append(scalar)
+                afterSpace = false
+            }
+        }
+        if afterSpace, !collapsed.isEmpty {
+            collapsed.removeLast()
+        }
+        return String(collapsed)
     }
 }
 

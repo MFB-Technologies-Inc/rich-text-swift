@@ -15,6 +15,7 @@ import Foundation
 ///     {"type":"heading","level":1}
 ///     {"type":"listItem","list":"ordered","depth":0}
 ///     {"type":"blockquote"}
+///     {"type":"codeBlock","language":"swift"}   (language omitted when nil)
 ///
 /// Decoding is forward-compatible: a block `type` or list kind added by a
 /// later version degrades (to `.paragraph`, or to an unordered item at the
@@ -28,6 +29,7 @@ extension BlockStyle {
         case level
         case list
         case depth
+        case language
     }
 
     private enum Kind: String, Codable {
@@ -35,6 +37,7 @@ extension BlockStyle {
         case heading
         case listItem
         case blockquote
+        case codeBlock
     }
 
     public init(from decoder: any Decoder) throws {
@@ -53,6 +56,8 @@ extension BlockStyle {
             )
         case .blockquote:
             self = .blockquote
+        case .codeBlock:
+            self = try .codeBlock(language: container.decodeIfPresent(String.self, forKey: .language))
         }
     }
 
@@ -70,6 +75,9 @@ extension BlockStyle {
             try container.encode(depth, forKey: .depth)
         case .blockquote:
             try container.encode(Kind.blockquote, forKey: .type)
+        case let .codeBlock(language):
+            try container.encode(Kind.codeBlock, forKey: .type)
+            try container.encodeIfPresent(language, forKey: .language)
         }
     }
 }

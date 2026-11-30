@@ -66,11 +66,77 @@ struct MarkdownDecoderTests {
         #expect(decode("- a\n- \n- b") == Sem.doc(Sem.block("a", ul0), Sem.block("b", ul0)))
     }
 
-    // MARK: Content outside the model keeps its text
+    // MARK: Code blocks
 
-    @Test func codeBlockLinesBecomeParagraphs() {
-        #expect(decode("```swift\nlet x\n\n  y\n```") == Sem.doc(Sem.block("let x"), Sem.block("  y")))
+    private let swift = BlockStyle.codeBlock(language: "swift")
+
+    @Test func fencedCodeBlockDecodesToCodeLines() {
+        let markdown = "```swift\nlet a = 1\n  if x {\n\tb()\n}\n```"
+        #expect(decode(markdown) == Sem.doc(
+            Sem.block("let a = 1", swift),
+            Sem.block("  if x {", swift),
+            Sem.block("\tb()", swift),
+            Sem.block("}", swift)
+        ))
     }
+
+    @Test func codeKeepsMarkdownCharactersLiterally() {
+        let markdown = "```\n# not a heading\n**not bold** `x` <b>\n> no quote\n```"
+        let code = BlockStyle.codeBlock(language: nil)
+        #expect(decode(markdown) == Sem.doc(
+            Sem.block("# not a heading", code),
+            Sem.block("**not bold** `x` <b>", code),
+            Sem.block("> no quote", code)
+        ))
+    }
+
+    @Test func innerBlankLinesStayAndOuterOnesGo() {
+        let markdown = "```swift\n\na\n\n\nb\n\n```"
+        #expect(decode(markdown) == Sem.doc(
+            Sem.block("a", swift), Sem.block(""), Sem.block(""), Sem.block("b", swift)
+        ))
+    }
+
+    @Test func emptyOrBlankLanguageIsNil() {
+        #expect(decode("```\nx\n```") == Sem.block("x", .codeBlock(language: nil)))
+        #expect(decode("~~~   \nx\n~~~") == Sem.block("x", .codeBlock(language: nil)))
+    }
+
+    @Test func indentedCodeBlockHasNoLanguage() {
+        #expect(decode("p\n\n    let a\n    b") == Sem.doc(
+            Sem.block("p"),
+            Sem.block("let a", .codeBlock(language: nil)),
+            Sem.block("b", .codeBlock(language: nil))
+        ))
+    }
+
+    @Test func codeInsideAListOrQuoteBecomesTopLevelCode() {
+        #expect(decode("- item\n\n  ```\n  x\n  ```") == Sem.doc(
+            Sem.block("item", ul0),
+            Sem.block("x", .codeBlock(language: nil))
+        ))
+        #expect(decode("> ```js\n> x\n> ```") == Sem.block("x", .codeBlock(language: "js")))
+    }
+
+    @Test func twoFencesInARowKeepTheirLanguages() {
+        #expect(decode("```swift\na\n```\n```js\nb\n```") == Sem.doc(
+            Sem.block("a", swift),
+            Sem.block("b", .codeBlock(language: "js"))
+        ))
+    }
+
+    @Test func infoStringWithExtraWordsIsTheLanguage() {
+        let markdown = "```swift title\nx\n```"
+        let expected = Sem.block("x", .codeBlock(language: "swift title"))
+        #expect(decode(markdown) == expected)
+        #expect(decode(RichTextMarkdown.encode(expected)) == expected)
+    }
+
+    @Test func emptyFenceDecodesToNothing() {
+        #expect(decode("a\n\n```\n```\n\nb") == Sem.doc(Sem.block("a"), Sem.block("b")))
+    }
+
+    // MARK: Content outside the model keeps its text
 
     @Test func tableRowsBecomeParagraphs() {
         #expect(decode("| a | b |\n|---|---|\n| 1 | 2 |") == Sem.doc(Sem.block("a b"), Sem.block("1 2")))

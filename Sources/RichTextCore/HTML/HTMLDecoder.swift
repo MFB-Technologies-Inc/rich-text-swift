@@ -108,7 +108,7 @@ enum HTMLDecoder {
     /// correct since both sides carry the same information.
     static func specificity(of style: BlockStyle) -> Int {
         switch style {
-        case .paragraph: 0
+        case .paragraph, .codeBlock: 0 // HTML decode never produces a code line
         case .blockquote: 1
         case .heading: 2
         case .listItem: 3

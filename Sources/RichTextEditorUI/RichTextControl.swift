@@ -34,6 +34,8 @@ public enum RichTextControl: Hashable, Sendable {
     case textColor
     case unorderedList
     case orderedList
+    /// Code block: whole lines of literal text, as in a Markdown fence. Markdown only.
+    case codeBlock
     case heading(HeadingLevel)
     /// One "Aa" button that opens a panel of paragraph styles (body text and
     /// every heading level) and text color. It takes the width of a single
@@ -64,6 +66,7 @@ extension RichTextControl {
         case .textColor: nil
         case .unorderedList: .toggleList(.unordered)
         case .orderedList: .toggleList(.ordered)
+        case .codeBlock: .toggleCodeBlock
         case let .heading(level): .toggleHeading(level.rawValue)
         case .paragraphStyleAndColor: nil
         }
@@ -81,6 +84,7 @@ extension RichTextControl {
         case .textColor: .textColor
         case .unorderedList: .bulletedLists
         case .orderedList: .numberedLists
+        case .codeBlock: .codeBlocks
         case .heading: .headings
         // The panel holds rows of several kinds, so it is always shown; the
         // engine ignores any row's command the profile doesn't allow.
@@ -113,6 +117,7 @@ extension RichTextControl {
         // from the bar that the selection carries a heading or a color.
         case .paragraphStyleAndColor:
             return Self.activeHeadingLevel(in: state) != nil || Self.textColor.isActive(in: state)
+        case .codeBlock: return state.blockStyle?.isCodeBlock == true
         case .unorderedList, .orderedList, .heading:
             guard let block = state.blockStyle else { return false }
             return matchesBlock(block)
@@ -120,11 +125,16 @@ extension RichTextControl {
     }
 
     /// Whether the control can't be used for the given selection: code takes
-    /// no other mark and no color, so those controls turn off inside it.
+    /// no other mark and no color, and a code line takes nothing inline at all,
+    /// so those controls turn off inside them.
     func isDisabled(in state: FormatState) -> Bool {
         switch self {
-        case .bold, .italic, .underline, .strikethrough, .textColor: state.inlineCode == .on
-        case .inlineCode, .unorderedList, .orderedList, .heading, .paragraphStyleAndColor: false
+        case .bold, .italic, .underline, .strikethrough, .textColor:
+            state.inlineCode == .on || state.blockStyle?.isCodeBlock == true
+        case .inlineCode:
+            state.blockStyle?.isCodeBlock == true
+        case .codeBlock, .unorderedList, .orderedList, .heading, .paragraphStyleAndColor:
+            false
         }
     }
 
@@ -162,6 +172,7 @@ extension RichTextControl {
         case .textColor: nil
         case .unorderedList: "list.bullet"
         case .orderedList: "list.number"
+        case .codeBlock: "curlybraces"
         // SF Symbols has no clean H1/H2/H3 equivalent, so headings are drawn
         // as text.
         case .heading: nil
@@ -176,7 +187,7 @@ extension RichTextControl {
         switch self {
         case let .heading(level): "H\(level.rawValue)"
         case .bold, .italic, .underline, .strikethrough, .inlineCode,
-             .textColor, .unorderedList, .orderedList, .paragraphStyleAndColor: nil
+             .textColor, .unorderedList, .orderedList, .codeBlock, .paragraphStyleAndColor: nil
         }
     }
 
@@ -192,6 +203,7 @@ extension RichTextControl {
         case .textColor: "Text color"
         case .unorderedList: "Bulleted list"
         case .orderedList: "Numbered list"
+        case .codeBlock: "Code block"
         case let .heading(level): "Heading \(level.rawValue)"
         case .paragraphStyleAndColor: "Format"
         }

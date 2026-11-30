@@ -142,4 +142,11 @@ struct HTMLEncoderInlineCodeTests {
         let bold = MD.block(.paragraph, MD.run("a", .bold), MD.run("b", .code), MD.run("c", .bold))
         #expect(RichTextHTML.encode(bold) == "<p><b>a</b>b<b>c</b></p>")
     }
+
+    @Test func codeBlockLinesEncodeAsParagraphs() {
+        let swift = BlockStyle.codeBlock(language: "swift")
+        let code = Sem.doc(Sem.block("let a = 1", swift), Sem.block(""), Sem.block("  b <c>", swift))
+        let paragraphs = Sem.doc(Sem.block("let a = 1"), Sem.block(""), Sem.block("  b <c>"))
+        #expect(RichTextHTML.encode(code) == RichTextHTML.encode(paragraphs))
+    }
 }

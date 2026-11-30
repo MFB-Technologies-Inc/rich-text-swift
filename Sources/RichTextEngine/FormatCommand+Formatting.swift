@@ -21,6 +21,7 @@ extension FormatCommand {
         case let .setBlockStyle(style): formatting.allows(style)
         case .toggleHeading: formatting.contains(.headings)
         case let .toggleList(kind): formatting.allows(.listItem(kind, depth: 0))
+        case .toggleCodeBlock: formatting.contains(.codeBlocks)
         }
     }
 }

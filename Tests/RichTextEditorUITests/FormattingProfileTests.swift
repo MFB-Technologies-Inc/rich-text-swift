@@ -21,7 +21,7 @@ struct FormattingProfileTests {
             (.strikethrough, .strikethrough), (.textColor, .textColor),
             (.unorderedList, .bulletedLists), (.orderedList, .numberedLists),
             (.heading(.h1), .headings), (.heading(.h3), .headings),
-            (.inlineCode, .inlineCode),
+            (.inlineCode, .inlineCode), (.codeBlock, .codeBlocks),
         ]
         for (control, formatting) in cases {
             #expect(control.formatting == formatting)
@@ -31,7 +31,7 @@ struct FormattingProfileTests {
     @Test func theToolbarShowsOnlyAllowedControlsInTheirOrder() {
         #expect(RichTextControl.visible([RichTextControl].markdown, allowing: .markdown) == [RichTextControl].markdown)
         #expect(RichTextControl.visible([RichTextControl].markdown, allowing: .html)
-            == [RichTextControl].markdown.filter { $0 != .inlineCode })
+            == [RichTextControl].markdown.filter { $0 != .inlineCode && $0 != .codeBlock })
         #expect(RichTextControl.visible([RichTextControl].html, allowing: .all) == [RichTextControl].html)
     }
 

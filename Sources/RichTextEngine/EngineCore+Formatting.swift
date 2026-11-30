@@ -87,6 +87,38 @@ extension EngineCore {
         return result
     }
 
+    /// `text` with every code line made literal: inline marks, inline code
+    /// and color removed, and each soft line break replaced by `\n`, which
+    /// splits the line in two (a code line holds no soft break; Markdown
+    /// writes each line of a fence on its own line). The swap keeps lengths
+    /// equal, so offsets stay valid. Returns `text` itself when nothing needs
+    /// changing.
+    static func literalCodeBlocks(_ text: AttributedString) -> AttributedString {
+        var result = text
+        var softBreaks: [Int] = []
+        for run in text.runs where run.blockStyle?.isCodeBlock == true {
+            if run.bold != nil || run.italic != nil || run.underline != nil
+                || run.strikethrough != nil || run.textColor != nil || run.inlineCode != nil
+            {
+                clearMarks(in: &result, range: run.range)
+                result[run.range].inlineCode = nil
+            }
+            var index = run.range.lowerBound
+            while index < run.range.upperBound {
+                if text.characters[index] == RichTextHTML.softLineBreak {
+                    softBreaks.append(TextOffsets.offset(of: index, in: text))
+                }
+                index = text.index(afterCharacter: index)
+            }
+        }
+        // Back to front, so earlier offsets stay valid.
+        for offset in softBreaks.reversed() {
+            let range = TextOffsets.range(TextSelection(location: offset, length: 1), in: result)
+            result.replaceSubrange(range, with: AttributedString("\n"))
+        }
+        return result
+    }
+
     /// Removes inline code from the soft line breaks in `range`. Markdown ends
     /// a code span at a break, so code on the break itself couldn't survive a
     /// round trip; the code on either side stays.

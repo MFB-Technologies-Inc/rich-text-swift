@@ -21,6 +21,9 @@ extension EngineCore {
     /// | Split mid-list-item | Two items, same kind and depth |
     /// | End of a blockquote | New paragraph (the only way out — no toolbar control) |
     /// | Split mid-blockquote | Two blockquotes, same as a heading |
+    /// | Split mid-code-line or end of a code line | New code line, same language |
+    /// | **Empty** code line before another code line of that language | New blank code line |
+    /// | **Empty** last code line | Leave the code block: role cleared, no newline inserted |
     /// | Paragraph | Paragraph |
     static func insertNewline(
         in text: AttributedString,
@@ -33,9 +36,9 @@ extension EngineCore {
         // Foundation cannot attribute zero-length content.
         let currentStyle = (caretBlock.isEmpty ? typingAttributes.blockStyle : nil) ?? caretBlock.style
 
-        // Return on an empty list item leaves the list rather than adding an
-        // empty one — the standard way out of a list.
-        if caretBlock.isEmpty, case .listItem = currentStyle {
+        // Return on an empty list item or empty last code line leaves the
+        // block rather than adding an empty one.
+        if caretBlock.isEmpty, leavesBlock(currentStyle, caretBlock, in: text) {
             var typing = typingAttributes
             typing.blockStyle = nil
             return EditResult(text: text, selection: selection, typingAttributes: typing)
@@ -105,6 +108,10 @@ extension EngineCore {
             //     quote that continued itself on Return would be a trap for
             //     anyone who opened an imported document.
             splitsMidBlock ? roleSource : .paragraph
+        case .codeBlock:
+            // Code always continues: a split keeps the role, and Return at
+            // the end starts a new code line.
+            roleSource
         case .paragraph:
             .paragraph
         }
@@ -121,6 +128,21 @@ extension EngineCore {
             // Nothing to carry the marker yet — hold it until characters exist.
             typing.blockStyle = newStyle
         }
-        return EditResult(text: result, selection: newSelection, typingAttributes: typing)
+        // Surviving text may have taken a code role (a split over a selection
+        // that ends in a styled paragraph), so keep code literal.
+        return EditResult(text: literalCodeBlocks(result), selection: newSelection, typingAttributes: typing)
+    }
+
+    /// Whether Return on this empty block leaves its role instead of adding
+    /// a line: an empty list item always does, and the empty last line of a
+    /// code block does, as with a list. An empty line with more code after
+    /// it is a blank line inside the block, so Return there adds another.
+    private static func leavesBlock(_ style: BlockStyle, _ block: DocumentBlock, in text: AttributedString) -> Bool {
+        if case .listItem = style {
+            return true
+        }
+        guard style.isCodeBlock else { return false }
+        let next = BlockScanner.blocks(of: text).first { $0.location > block.location }
+        return next?.style != style
     }
 }

@@ -31,7 +31,7 @@ struct RichTextFormattingTests {
 
     @Test func markdownHoldsExactlyWhatMarkdownCanSave() {
         #expect(RichTextFormatting.markdown == [
-            .bold, .italic, .strikethrough, .inlineCode,
+            .bold, .italic, .strikethrough, .inlineCode, .codeBlocks,
             .headings, .bulletedLists, .numberedLists, .blockquotes,
         ])
     }
@@ -58,5 +58,14 @@ struct RichTextFormattingTests {
             #expect(option.allows(style))
             #expect(!RichTextFormatting.all.subtracting(option).allows(style))
         }
+    }
+
+    @Test func codeBlocksAreMarkdownOnly() {
+        #expect(RichTextFormatting.codeBlocks.rawValue == 1 << 10)
+        #expect(RichTextFormatting.all.contains(.codeBlocks))
+        #expect(RichTextFormatting.markdown.contains(.codeBlocks))
+        #expect(!RichTextFormatting.html.contains(.codeBlocks))
+        #expect(RichTextFormatting.markdown.allows(.codeBlock(language: "swift")))
+        #expect(!RichTextFormatting.html.allows(.codeBlock(language: nil)))
     }
 }

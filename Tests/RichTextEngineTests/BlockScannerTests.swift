@@ -35,6 +35,18 @@ struct BlockScannerTests {
         #expect(blocks[0].style == .paragraph)
     }
 
+    @Test func runOfEmptyBlocksBetweenCodeLinesIsCode() {
+        let swift = BlockStyle.codeBlock(language: "swift")
+        let doc = Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block(""), Sem.block("b", swift))
+        #expect(BlockScanner.blocks(of: doc).map(\.style) == [swift, swift, swift, swift])
+    }
+
+    @Test func runOfEmptyBlocksBetweenListItemsIsParagraphs() {
+        let item = BlockStyle.listItem(.unordered, depth: 0)
+        let doc = Sem.doc(Sem.block("a", item), Sem.block(""), Sem.block(""), Sem.block("b", item))
+        #expect(BlockScanner.blocks(of: doc).map(\.style) == [item, .paragraph, .paragraph, item])
+    }
+
     @Test func emptyBlockBetweenTwoBlocks() {
         // "abc\n\ndef" — the middle block is empty and cannot carry a marker,
         // so it reports .paragraph (matching HTMLEncoder.splitBlocks).

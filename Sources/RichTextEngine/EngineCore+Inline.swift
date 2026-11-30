@@ -19,13 +19,20 @@ extension EngineCore {
     ///
     /// Inline code is exclusive: making text code clears its other marks and
     /// color, and every other edit skips code characters (at a caret that
-    /// will type code, it does nothing).
+    /// will type code, it does nothing). Code lines are literal: every edit
+    /// skips them too, and at a caret in one it does nothing.
     static func applyInline(
         _ edit: InlineEdit,
         to text: AttributedString,
         selection: TextSelection,
         typingAttributes: TypingAttributes
     ) -> EditResult {
+        if selection.isCollapsed, let caret = BlockScanner.blocks(of: text, intersecting: selection).first {
+            let role = (caret.isEmpty ? typingAttributes.blockStyle : nil) ?? caret.style
+            if role.isCodeBlock {
+                return EditResult(text: text, selection: selection, typingAttributes: typingAttributes)
+            }
+        }
         guard !selection.isCollapsed else {
             let typing = applyInline(edit, toTyping: typingAttributes)
             return EditResult(text: text, selection: selection, typingAttributes: typing)
@@ -36,10 +43,15 @@ extension EngineCore {
         // `decode(encode(x))` re-joins blocks with a bare newline, so the model
         // would no longer equal itself after a serialization round trip.
         // (Mutation never changes lengths, so the offsets stay valid.)
-        let segments = BlockScanner.blocks(of: text, intersecting: selection).compactMap { block -> TextSelection? in
-            let lower = max(block.location, selection.lowerBound)
-            let upper = min(block.location + block.length, selection.upperBound)
-            return lower < upper ? TextSelection(location: lower, length: upper - lower) : nil
+        let segments = BlockScanner.blocks(of: text, intersecting: selection)
+            .filter { !$0.style.isCodeBlock }
+            .compactMap { block -> TextSelection? in
+                let lower = max(block.location, selection.lowerBound)
+                let upper = min(block.location + block.length, selection.upperBound)
+                return lower < upper ? TextSelection(location: lower, length: upper - lower) : nil
+            }
+        guard !segments.isEmpty else {
+            return EditResult(text: text, selection: selection, typingAttributes: typingAttributes)
         }
         let current = formatState(of: text, selection: selection, typingAttributes: typingAttributes)
         var result = text

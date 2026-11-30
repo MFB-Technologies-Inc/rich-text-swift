@@ -247,4 +247,63 @@ struct EngineCoreNewlineTests {
         let result = newline(Sem.block("quoted", .blockquote), .caret(at: 3))
         #expect(RichTextHTML.decode(RichTextHTML.encode(result.text)) == result.text)
     }
+
+    private let swift = BlockStyle.codeBlock(language: "swift")
+
+    @Test func splittingACodeLineMakesTwoCodeLines() {
+        let result = EngineCore.insertNewline(
+            in: Sem.block("ab", swift),
+            selection: .caret(at: 1),
+            typingAttributes: TypingAttributes()
+        )
+        #expect(result.text == Sem.doc(Sem.block("a", swift), Sem.block("b", swift)))
+    }
+
+    @Test func returnAtTheEndOfACodeLineContinuesTheCode() {
+        let result = EngineCore.insertNewline(
+            in: Sem.block("ab", swift),
+            selection: .caret(at: 2),
+            typingAttributes: TypingAttributes()
+        )
+        #expect(result.text == Sem.block("ab", swift) + AttributedString("\n"))
+        #expect(result.typingAttributes.blockStyle == swift)
+    }
+
+    @Test func returnOnABlankLineInsideCodeAddsAnother() {
+        let doc = Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block("b", swift))
+        let result = EngineCore.insertNewline(in: doc, selection: .caret(at: 2), typingAttributes: TypingAttributes())
+        #expect(result.text == Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block(""), Sem.block("b", swift)))
+        #expect(result.selection == .caret(at: 3))
+    }
+
+    @Test func returnOnAnEmptyLastCodeLineLeavesTheCode() {
+        let doc = Sem.block("a", swift) + AttributedString("\n")
+        let typing = TypingAttributes(blockStyle: swift)
+        let result = EngineCore.insertNewline(in: doc, selection: .caret(at: 2), typingAttributes: typing)
+        #expect(result.text == doc)
+        #expect(result.typingAttributes.blockStyle == nil)
+    }
+
+    @Test func returnOnAnEmptyLastCodeLineBeforeAParagraphLeavesTheCode() {
+        let doc = Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block("p"))
+        let result = EngineCore.insertNewline(
+            in: doc,
+            selection: .caret(at: 2),
+            typingAttributes: TypingAttributes(blockStyle: swift)
+        )
+        #expect(result.text == doc)
+        #expect(result.typingAttributes.blockStyle == nil)
+    }
+
+    @Test func returnOnAnEmptyCodeLineBeforeAnotherLanguageLeavesTheCode() {
+        let other = BlockStyle.codeBlock(language: "js")
+        let doc = Sem.doc(Sem.block("a", swift), Sem.block(""), Sem.block("b", other))
+        let result = EngineCore.insertNewline(
+            in: doc,
+            selection: .caret(at: 2),
+            typingAttributes: TypingAttributes(blockStyle: swift)
+        )
+        #expect(result.text == doc)
+        #expect(result.typingAttributes.blockStyle == nil)
+    }
 }

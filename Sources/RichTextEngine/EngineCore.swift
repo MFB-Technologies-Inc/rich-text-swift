@@ -100,7 +100,10 @@ enum EngineCore {
         let hasCR = LineEndings.needsNormalizing(text.unicodeScalars)
         let filled = fillingMissingBlockStyle(LineEndings.normalized(text), with: missingBlockStyle)
         let normalized = bareSeparators(
-            in: exclusiveCode(strippingDisallowed(normalizingDefaultColor(filled), allowing: allowed))
+            in: literalCodeBlocks(exclusiveCode(strippingDisallowed(
+                normalizingDefaultColor(filled),
+                allowing: allowed
+            )))
         )
         guard normalized != text else { return nil }
         let mappedSelection = hasCR ? LineEndings.selection(selection, mappedThrough: text) : selection
@@ -136,6 +139,8 @@ enum EngineCore {
             applyBlock(.toggleHeading(level), to: text, selection: selection, typingAttributes: typingAttributes)
         case let .toggleList(kind):
             applyBlock(.toggleList(kind), to: text, selection: selection, typingAttributes: typingAttributes)
+        case .toggleCodeBlock:
+            applyBlock(.toggleCodeBlock, to: text, selection: selection, typingAttributes: typingAttributes)
         }
     }
 
@@ -176,6 +181,11 @@ enum EngineCore {
             // boundary alone never manufactures "mixed" state. Do not
             // "simplify" this away.
             if slice.characters.allSatisfy({ $0 == "\n" }) {
+                continue
+            }
+            // A code line is literal and holds no inline attributes, so it
+            // says nothing about any of them.
+            if slice.blockStyle?.isCodeBlock == true {
                 continue
             }
             // Code can't carry the other marks or a color (inline code is

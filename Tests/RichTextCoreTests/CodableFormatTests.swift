@@ -34,6 +34,8 @@ struct CodableFormatTests {
         (.listItem(.unordered, depth: 0), #"{"depth":0,"list":"unordered","type":"listItem"}"#),
         (.listItem(.ordered, depth: 2), #"{"depth":2,"list":"ordered","type":"listItem"}"#),
         (.blockquote, #"{"type":"blockquote"}"#),
+        (.codeBlock(language: "swift"), #"{"language":"swift","type":"codeBlock"}"#),
+        (.codeBlock(language: nil), #"{"type":"codeBlock"}"#),
     ]
 
     @Test(arguments: blockStyles.indices)
@@ -52,7 +54,7 @@ struct CodableFormatTests {
     /// Those blocks degrade to a paragraph so the rest of the document still
     /// opens, rather than the whole decode failing.
     @Test func unknownBlockTypeDecodesAsParagraph() throws {
-        #expect(try Self.decode(BlockStyle.self, #"{"type":"codeBlock","language":"swift"}"#) == .paragraph)
+        #expect(try Self.decode(BlockStyle.self, #"{"type":"table","columns":3}"#) == .paragraph)
     }
 
     /// Likewise for a list kind added later: it keeps its list membership and
@@ -63,7 +65,7 @@ struct CodableFormatTests {
     }
 
     @Test func documentWithAnUnknownBlockTypeStillDecodes() throws {
-        let json = #"{"body":["Code",{"com.mfbtech.rich-text-swift.blockStyle":{"type":"codeBlock"}}]}"#
+        let json = #"{"body":["Code",{"com.mfbtech.rich-text-swift.blockStyle":{"type":"table"}}]}"#
         var expected = AttributedString("Code")
         expected.blockStyle = .paragraph
         #expect(try Self.decode(Note.self, json).body == expected)

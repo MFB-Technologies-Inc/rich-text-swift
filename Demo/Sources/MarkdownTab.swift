@@ -73,31 +73,29 @@ struct MarkdownTab: View {
     }
 
     /// `document` as Markdown can hold it: without underline or text color,
-    /// and without empty paragraphs. What `decode(encode(document))` should
-    /// equal.
+    /// and without empty paragraphs. A blank line between two code lines of
+    /// one block stays, since the code block holds it. What
+    /// `decode(encode(document))` should equal.
     static func markdownForm(of document: AttributedString) -> AttributedString {
         var stripped = document
         for run in document.runs {
             stripped[run.range].underline = nil
             stripped[run.range].textColor = nil
         }
-        let blocks = stripped.characters.split(separator: "\n", omittingEmptySubsequences: false)
-        guard blocks.contains(where: \.isEmpty) else {
+        let blocks = blocks(of: stripped)
+        guard blocks.contains(where: \.range.isEmpty) else {
             return stripped
         }
-        // Rebuilt from the non-empty blocks with plain separators, the way
-        // the decoder joins blocks.
+        // Rebuilt from the kept blocks with plain separators, the way the
+        // decoder joins blocks.
         var result = AttributedString()
-        var start = stripped.startIndex
-        for block in blocks {
-            let end = stripped.index(start, offsetByCharacters: block.count)
-            if !block.isEmpty {
-                if !result.characters.isEmpty {
-                    result += AttributedString("\n")
-                }
-                result += stripped[start ..< end]
+        var isFirst = true
+        for (index, block) in blocks.enumerated() where !block.range.isEmpty || isBlankCodeLine(at: index, in: blocks) {
+            if !isFirst {
+                result += AttributedString("\n")
             }
-            start = end < stripped.endIndex ? stripped.index(afterCharacter: end) : end
+            isFirst = false
+            result += stripped[block.range]
         }
         return result
     }
@@ -112,10 +110,45 @@ struct MarkdownTab: View {
         if document.runs.contains(where: { $0.textColor.map { $0 != .black } ?? false }) {
             found.append("text color")
         }
-        let blocks = String(document.characters).split(separator: "\n", omittingEmptySubsequences: false)
-        if !document.characters.isEmpty, blocks.contains(where: \.isEmpty) {
+        let blocks = blocks(of: document)
+        if !document.characters.isEmpty,
+           blocks.indices.contains(where: { blocks[$0].range.isEmpty && !isBlankCodeLine(at: $0, in: blocks) })
+        {
             found.append("empty paragraphs")
         }
         return found
+    }
+
+    /// `document`'s blocks in order, each with the role of its first
+    /// character (`nil` for an empty block, which holds none).
+    private static func blocks(of document: AttributedString) -> [(
+        range: Range<AttributedString.Index>,
+        style: BlockStyle?
+    )] {
+        var blocks: [(range: Range<AttributedString.Index>, style: BlockStyle?)] = []
+        var start = document.startIndex
+        for line in document.characters.split(separator: "\n", omittingEmptySubsequences: false) {
+            let end = document.index(start, offsetByCharacters: line.count)
+            blocks.append((start ..< end, line.isEmpty ? nil : document[start ..< end].runs.first?.blockStyle))
+            start = end < document.endIndex ? document.index(afterCharacter: end) : end
+        }
+        return blocks
+    }
+
+    /// Whether the empty block at `index` is a blank line inside a code
+    /// block: the nearest non-empty blocks on both sides are code lines with
+    /// the same role.
+    private static func isBlankCodeLine(
+        at index: Int,
+        in blocks: [(range: Range<AttributedString.Index>, style: BlockStyle?)]
+    ) -> Bool {
+        guard blocks[index].range.isEmpty,
+              let before = blocks[..<index].last(where: { $0.style != nil })?.style,
+              let after = blocks[(index + 1)...].first(where: { $0.style != nil })?.style,
+              case .codeBlock = before
+        else {
+            return false
+        }
+        return before == after
     }
 }
