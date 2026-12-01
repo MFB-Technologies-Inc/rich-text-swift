@@ -2,7 +2,7 @@
 # To upgrade: change a version here, run `mise install`, then `swiftformat .`
 # and `swiftlint`, and commit the version and any reformatting together.
 [tools]
-swiftformat = "0.64.6"
+swiftformat = "0.64.7"
 swiftlint = "0.65.1"
 
 [tool_alias]
