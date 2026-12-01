@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       # Installs SwiftFormat and SwiftLint through mise.toml, the same way a local
       # checkout does (see Development setup in the README).
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
       - name: SwiftFormat
         run: swiftformat --lint .
       - name: SwiftLint
@@ -195,7 +195,7 @@ jobs:
       - uses: actions/checkout@v4
       # Installs only the Tuist version pinned in Demo/mise.toml. mise also
       # reads the root mise.toml, whose lint tools this job does not need.
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
         with:
           working_directory: Demo
           install_args: tuist
