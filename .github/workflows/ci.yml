@@ -15,7 +15,7 @@ jobs:
     name: Lint
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Installs SwiftFormat and SwiftLint through mise.toml, the same way a local
       # checkout does (see Development setup in the README).
       - uses: jdx/mise-action@v2
@@ -28,7 +28,7 @@ jobs:
     name: swift test (macOS)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Show toolchain
         run: swift --version
@@ -42,7 +42,7 @@ jobs:
     name: xcodebuild test (iOS Simulator)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The UIKit adapter and the SwiftUI layer are compiled out on macOS, so
       # this leg is the only thing that exercises them at all.
@@ -78,7 +78,7 @@ jobs:
     name: Layer purity
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The three-layer split is what keeps a macOS port additive, so it is
       # enforced mechanically rather than by review. Every check ignores
@@ -136,7 +136,7 @@ jobs:
     name: DocC (iOS)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Proves the README's documented command actually works, and that the
       # iOS-only UI layer really is documented when built for an iOS
       # destination (a host-platform docs build silently omits it).
@@ -177,7 +177,7 @@ jobs:
     name: Build benchmarks
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The benchmark target only exists when SWIFTRICHTEXT_BENCHMARK is set,
       # so nothing else in CI compiles it. Build only: hosted runners are too
       # noisy for the numbers to mean anything. jemalloc is disabled because it
@@ -192,7 +192,7 @@ jobs:
     name: Build demo app (iOS Simulator)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Installs only the Tuist version pinned in Demo/mise.toml. mise also
       # reads the root mise.toml, whose lint tools this job does not need.
       - uses: jdx/mise-action@v2
